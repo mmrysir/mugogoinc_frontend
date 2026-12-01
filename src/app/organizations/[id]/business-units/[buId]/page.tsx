@@ -1388,7 +1388,7 @@ export default function BuCommandCenterPage() {
   const [socialSuccessMessage, setSocialSuccessMessage] = useState("");
   const [syncingGbp, setSyncingGbp] = useState(false);
   const [syncingGsc, setSyncingGsc] = useState(false);
-  const [activeTab, setActiveTab] = useState<"audit" | "leads" | "keywords" | "settings" | "competitors">("audit");
+  const [activeTab, setActiveTab] = useState<"audit" | "leads" | "keywords" | "settings" | "competitors" | "pipeline">("audit");
   const [latestAudit, setLatestAudit] = useState<
     Awaited<ReturnType<typeof api.businessUnitAudit.get>> | null
   >(null);
@@ -1396,6 +1396,8 @@ export default function BuCommandCenterPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [runningFootprint, setRunningFootprint] = useState(false);
   const [runningCompetitors, setRunningCompetitors] = useState(false);
+  const [pipelineData, setPipelineData] = useState<any>(null);
+  const [loadingPipeline, setLoadingPipeline] = useState(false);
   const [scopeRadius, setScopeRadius] = useState(10000);
   const [scopeLimit, setScopeLimit] = useState(5);
 
@@ -1439,6 +1441,30 @@ export default function BuCommandCenterPage() {
       setToast(err instanceof Error ? err.message : "Competitor refresh failed.");
     } finally {
       setRunningCompetitors(false);
+    }
+  };
+
+  const fetchPipeline = async () => {
+    if (!bu) return;
+    setLoadingPipeline(true);
+    try {
+      const data = await api.businessUnits.getPipeline(orgId, buId);
+      setPipelineData(data);
+    } catch (err: unknown) {
+      setToast(err instanceof Error ? err.message : "Failed to load pipeline.");
+    } finally {
+      setLoadingPipeline(false);
+    }
+  };
+
+  const handleUpdateMilestone = async (key: string, status: string) => {
+    if (!bu) return;
+    try {
+      const data = await api.businessUnits.updateMilestone(orgId, buId, key, { status });
+      setPipelineData(data);
+      setToast("Milestone updated.");
+    } catch (err: unknown) {
+      setToast(err instanceof Error ? err.message : "Update failed.");
     }
   };
 
@@ -1589,6 +1615,12 @@ export default function BuCommandCenterPage() {
     const t = setTimeout(fetchData, 0);
     return () => clearTimeout(t);
   }, [fetchData]);
+
+  useEffect(() => {
+    if (activeTab === "pipeline" && bu) {
+      fetchPipeline();
+    }
+  }, [activeTab, bu]);
 
   useEffect(() => {
     if (!toast) return;
@@ -1758,10 +1790,11 @@ export default function BuCommandCenterPage() {
                 { id: "keywords", label: "Keyword & Ad Performance", icon: "search" },
                 { id: "settings", label: "Digital Footprint & Settings", icon: "settings" },
                 { id: "competitors", label: "Competitive Intelligence", icon: "groups" },
+                { id: "pipeline", label: "Digital Pipeline", icon: "track_changes" },
               ].map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as "audit" | "leads" | "keywords" | "settings" | "competitors")}
+                  onClick={() => setActiveTab(tab.id as "audit" | "leads" | "keywords" | "settings" | "competitors" | "pipeline")}
                   className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-all"
                   style={{
                     color: activeTab === tab.id ? "var(--accent-blue)" : "var(--text-muted)",
@@ -2621,6 +2654,75 @@ export default function BuCommandCenterPage() {
                 </div>
               );
             })()}
+
+            {activeTab === "pipeline" && (
+              <div className="space-y-6 mt-6">
+                {loadingPipeline && (
+                  <div className="text-center py-10" style={{ color: "var(--text-muted)" }}>Loading pipeline...</div>
+                )}
+                {!loadingPipeline && pipelineData && (
+                  <>
+                    <div className="card animate-fade-in">
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>Digital Pipeline Readiness</h2>
+                          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                            {pipelineData.passed_count}/{pipelineData.total_count} checkpoints passed
+                          </p>
+                        </div>
+                        <div className="text-3xl font-bold" style={{ color: "var(--accent-blue)" }}>{pipelineData.readiness_score}%</div>
+                      </div>
+                      <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg-elevated)" }}>
+                        <div className="h-full rounded-full" style={{ width: `${pipelineData.readiness_score}%`, background: "var(--gradient-accent)" }} />
+                      </div>
+                    </div>
+                    {(pipelineData.stages || []).map((stage: any) => (
+                      <div key={stage.id} className="card animate-fade-in">
+                        <h3 className="text-sm font-bold uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Stage {stage.number}: {stage.title}</h3>
+                        <div className="space-y-2">
+                          {(stage.items || []).map((item: any) => (
+                            <div key={item.id} className="flex items-center justify-between p-3 rounded-lg border" style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="material-symbols-outlined text-base" style={{ color: item.status === "verified" || item.status === "connected" ? "#22c55e" : item.status === "needs_review" ? "#f59e0b" : "var(--text-muted)" }}>
+                                  {item.status === "verified" || item.status === "connected" ? "check_circle" : item.status === "needs_review" ? "pending" : "radio_button_unchecked"}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{item.title}</p>
+                                  <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>{item.detail}</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: "rgba(107,114,128,0.12)", color: "var(--text-muted)" }}>{item.source}</span>
+                                {(item.source === "Manual" || item.source === "API") && item.status !== "verified" && item.status !== "connected" && (
+                                  <button type="button" onClick={() => handleUpdateMilestone(item.id, "verified")} className="btn btn-ghost" style={{ padding: "0.2rem 0.5rem", fontSize: "0.7rem" }}>Mark Verified</button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="card animate-fade-in flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Client Alert Digest</p>
+                        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{pipelineData.action_required_count} open item(s) requiring attention.</p>
+                      </div>
+                      <button type="button" onClick={() => { if (bu?.owner_whatsapp_number) { api.businessUnits.dispatchAlert(orgId, buId, { channels: ["whatsapp"], recipient_phone: bu.owner_whatsapp_number }).then(() => setToast("Alert dispatched.")).catch(() => setToast("Dispatch failed.")); } else { setToast("No WhatsApp number configured."); } }} className="btn btn-primary" style={{ padding: "0.35rem 0.75rem", fontSize: "0.8rem" }}>
+                        <Icon name="send" size="sm" /> Dispatch Alert
+                      </button>
+                    </div>
+                  </>
+                )}
+                {!loadingPipeline && !pipelineData && (
+                  <div className="py-12 text-center" style={{ color: "var(--text-muted)" }}>
+                    <Icon name="track_changes" size="lg" />
+                    <p className="mt-2 text-sm">Loading pipeline data...</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+
 
 
           </>

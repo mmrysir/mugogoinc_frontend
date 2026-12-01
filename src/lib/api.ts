@@ -248,6 +248,7 @@ export interface BusinessUnit {
   google_business_rating?: number | null;
   google_business_review_count?: number | null;
   digital_footprint_metrics?: Record<string, any> | string | null;
+  digital_presence_pipeline?: Record<string, any> | null;
   target_country?: string | null;
   target_language?: string | null;
   // GSC OAuth & Telemetry
@@ -628,6 +629,7 @@ export const api = {
         google_business_review_count?: number | null;
         google_business_map_url?: string | null;
         digital_footprint_metrics?: Record<string, any> | string | null;
+  digital_presence_pipeline?: Record<string, any> | null;
         raw_social_links_str?: string | null;
       }>(`/business-units/${id}/discover-socials`, {
         method: "POST",
@@ -700,6 +702,18 @@ export const api = {
       longitude?: number;
     }) =>
       request<any>(`/business-units/${buId}/competitors/refresh`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    getPipeline: (orgId: string, buId: string) =>
+      request<any>(`/organizations/${orgId}/business-units/${buId}/pipeline`),
+    updateMilestone: (orgId: string, buId: string, key: string, body: { status: string; detail?: string }) =>
+      request<any>(`/organizations/${orgId}/business-units/${buId}/pipeline/milestones/${key}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    dispatchAlert: (orgId: string, buId: string, body: { channels: string[]; recipient_phone?: string; recipient_email?: string }) =>
+      request<any>(`/organizations/${orgId}/business-units/${buId}/pipeline/dispatch-alert`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
