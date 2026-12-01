@@ -1398,6 +1398,7 @@ export default function BuCommandCenterPage() {
   const [runningCompetitors, setRunningCompetitors] = useState(false);
   const [pipelineData, setPipelineData] = useState<any>(null);
   const [loadingPipeline, setLoadingPipeline] = useState(false);
+  const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
   const [scopeRadius, setScopeRadius] = useState(10000);
   const [scopeLimit, setScopeLimit] = useState(5);
 
@@ -1459,12 +1460,30 @@ export default function BuCommandCenterPage() {
 
   const handleUpdateMilestone = async (key: string, status: string) => {
     if (!bu) return;
+    setVerifyingKey(key);
+    // Optimistic update: immediately mark as verified in local state
+    setPipelineData((prev: any) => {
+      if (!prev) return prev;
+      const updated = { ...prev };
+      updated.stages = (prev.stages || []).map((stage: any) => ({
+        ...stage,
+        items: (stage.items || []).map((item: any) =>
+          item.id === key ? { ...item, status: "verified", detail: "Verified & Locked" } : item
+        ),
+      }));
+      return updated;
+    });
     try {
       const data = await api.businessUnits.updateMilestone(orgId, buId, key, { status });
+      // Re-sync with server response (recalculated readiness score, etc.)
       setPipelineData(data);
       setToast("Milestone updated.");
     } catch (err: unknown) {
+      // Revert on failure
+      await fetchPipeline();
       setToast(err instanceof Error ? err.message : "Update failed.");
+    } finally {
+      setVerifyingKey(null);
     }
   };
 
@@ -2694,7 +2713,19 @@ export default function BuCommandCenterPage() {
                               <div className="flex items-center gap-2">
                                 <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: "rgba(107,114,128,0.12)", color: "var(--text-muted)" }}>{item.source}</span>
                                 {(item.source === "Manual" || item.source === "API") && item.status !== "verified" && item.status !== "connected" && (
-                                  <button type="button" onClick={() => handleUpdateMilestone(item.id, "verified")} className="btn btn-ghost" style={{ padding: "0.2rem 0.5rem", fontSize: "0.7rem" }}>Mark Verified</button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateMilestone(item.id, "verified")}
+                                    disabled={verifyingKey === item.id}
+                                    className="btn btn-ghost"
+                                    style={{ padding: "0.2rem 0.5rem", fontSize: "0.7rem" }}
+                                  >
+                                    {verifyingKey === item.id ? (
+                                      <span className="material-symbols-outlined animate-spin text-xs">progress_activity</span>
+                                    ) : (
+                                      "Mark Verified"
+                                    )}
+                                  </button>
                                 )}
                               </div>
                             </div>
