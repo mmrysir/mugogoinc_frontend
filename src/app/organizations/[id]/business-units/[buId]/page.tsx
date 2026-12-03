@@ -1455,8 +1455,8 @@ export default function BuCommandCenterPage() {
     setRunningCompetitors(true);
     try {
       await api.businessUnits.refreshCompetitors(bu.id, {
-        radius_km: scopeRadius / 1000,
-        rivals_count: scopeLimit,
+        radius: scopeRadius,
+        top_n: scopeLimit,
         force_refresh: true,
       });
       await fetchData();

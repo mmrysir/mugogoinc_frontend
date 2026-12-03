@@ -697,6 +697,8 @@ export const api = {
         body: JSON.stringify(body),
       }),
     refreshCompetitors: (buId: string, body: {
+      radius?: number;
+      top_n?: number;
       radius_km?: number;
       rivals_count?: number;
       force_refresh?: boolean;
