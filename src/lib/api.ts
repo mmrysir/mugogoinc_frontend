@@ -259,6 +259,7 @@ export interface BusinessUnit {
   website_url?: string | null;
   city?: string | null;
   industry?: string | null;
+  google_category?: string | null;
   phone?: string | null;
   created_at: string;
 }

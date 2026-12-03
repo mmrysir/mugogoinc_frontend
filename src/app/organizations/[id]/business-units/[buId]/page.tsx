@@ -185,7 +185,7 @@ function EditProfileModal({
   const [websiteUrl, setWebsiteUrl] = useState(bu.website_url ?? bu.primary_url ?? "");
   const [city, setCity] = useState(bu.city ?? "");
   const [industry, setIndustry] = useState(bu.industry ?? "");
-  const [phone, setPhone] = useState(bu.phone ?? "");
+  const [googleCategory, setGoogleCategory] = useState((bu as any).google_category ?? "");  const [phone, setPhone] = useState(bu.phone ?? "");
   const [gscSite, setGscSite] = useState(bu.google_search_console_site ?? "");
   const [placeId, setPlaceId] = useState(bu.google_business_place_id ?? "");
   const [googleMapUrl, setGoogleMapUrl] = useState(bu.google_business_map_url ?? "");
@@ -212,7 +212,7 @@ function EditProfileModal({
         website_url: websiteUrl.trim() || null,
         city: city.trim() || null,
         industry: industry.trim() || null,
-        phone: phone.trim() || null,
+        google_category: googleCategory.trim() || null,        phone: phone.trim() || null,
         google_business_place_id: placeId.trim() || null,
         google_business_map_url: googleMapUrl.trim() || null,
         google_search_console_site: gscSite.trim() || null,
@@ -318,6 +318,28 @@ function EditProfileModal({
                 onChange={(e) => setIndustry(e.target.value)}
                 placeholder="e.g. Wellness, Spas & Medspas"
               />
+            </div>
+            <div>
+              <label className="form-label">Google Places Category</label>
+              <input
+                className="form-input"
+                value={googleCategory}
+                onChange={(e) => setGoogleCategory(e.target.value)}
+                placeholder="e.g. Day Spa, Tour Agency, Restaurant"
+              />
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {["Spa", "Day Spa", "Tour Agency", "Travel Agency", "Hotel", "Restaurant", "Software Company", "Digital Marketing Agency", "Real Estate Agency", "Accounting Firm"].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setGoogleCategory(cat)}
+                    className="text-[10px] px-1.5 py-0.5 rounded border"
+                    style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "var(--bg-elevated)" }}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <label className="form-label">Business Phone</label>
