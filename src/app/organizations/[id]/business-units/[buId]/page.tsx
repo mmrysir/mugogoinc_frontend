@@ -2542,10 +2542,15 @@ export default function BuCommandCenterPage() {
                       <div>
                         <label className="form-label">Top N rivals</label>
                         <select className="form-input" value={scopeLimit} onChange={(e) => setScopeLimit(Number(e.target.value))}>
+                          <option value={2}>Top 2</option>
                           <option value={3}>Top 3</option>
                           <option value={5}>Top 5</option>
                           <option value={8}>Top 8</option>
                           <option value={10}>Top 10</option>
+                          <option value={15}>Top 15</option>
+                          <option value={20}>Top 20</option>
+                          <option value={50}>Top 50</option>
+                          <option value={100}>Top 100</option>
                         </select>
                       </div>
                       <button type="button" onClick={() => handleRefreshCompetitors()} disabled={runningCompetitors} className="btn btn-primary flex items-center gap-2">
