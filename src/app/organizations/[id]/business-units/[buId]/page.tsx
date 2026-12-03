@@ -1433,8 +1433,9 @@ export default function BuCommandCenterPage() {
     setRunningCompetitors(true);
     try {
       await api.businessUnits.refreshCompetitors(bu.id, {
-        search_radius_meters: scopeRadius,
-        competitor_limit: scopeLimit,
+        radius_km: scopeRadius / 1000,
+        rivals_count: scopeLimit,
+        force_refresh: true,
       });
       await fetchData();
       setToast("Competitive intelligence refreshed.");
@@ -2529,6 +2530,7 @@ export default function BuCommandCenterPage() {
                           <option value={10000}>10 km</option>
                           <option value={25000}>25 km</option>
                           <option value={40000}>40 km</option>
+                          <option value={50000}>50 km (max)</option>
                         </select>
                       </div>
                       <div>
