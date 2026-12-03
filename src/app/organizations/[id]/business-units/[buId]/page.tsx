@@ -320,26 +320,23 @@ function EditProfileModal({
               />
             </div>
             <div>
-              <label className="form-label">Google Places Category</label>
+              <label className="form-label">Google Places Category <span style={{ color: "#f43f5e" }}>*</span></label>
               <input
+                list="google-categories-list"
                 className="form-input"
                 value={googleCategory}
                 onChange={(e) => setGoogleCategory(e.target.value)}
-                placeholder="e.g. Day Spa, Tour Agency, Restaurant"
+                placeholder="Search or type category (e.g. Day Spa, Tour Agency)"
+                required
               />
-              <div className="flex flex-wrap gap-1.5 mt-1.5">
-                {["Spa", "Day Spa", "Tour Agency", "Travel Agency", "Hotel", "Restaurant", "Software Company", "Digital Marketing Agency", "Real Estate Agency", "Accounting Firm"].map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setGoogleCategory(cat)}
-                    className="text-[10px] px-1.5 py-0.5 rounded border"
-                    style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "var(--bg-elevated)" }}
-                  >
-                    {cat}
-                  </button>
+              <datalist id="google-categories-list">
+                {["Day Spa", "Spa", "Wellness Center", "Massage Therapist", "Tour Operator", "Travel Agency", "Safari Lodge", "Hotel", "Resort", "Restaurant", "Cafe", "Digital Marketing Agency", "Software Company", "Real Estate Agency", "Accounting Firm", "Law Firm", "Dental Clinic"].map((cat) => (
+                  <option key={cat} value={cat} />
                 ))}
-              </div>
+              </datalist>
+              <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
+                Anchors the local Google Maps radius search. Required for Competitive Intelligence.
+              </p>
             </div>
             <div>
               <label className="form-label">Business Phone</label>
@@ -2546,10 +2543,24 @@ export default function BuCommandCenterPage() {
               const advantages = ci?.competitor_advantages || sem?.competitor_advantages || [];
               const vulnerabilities = ci?.market_vulnerabilities || sem?.competitor_vulnerabilities || [];
               const suggestedBlogTopics = ci?.suggested_blog_topics || [];
+              const advantageMatrix = ci?.advantage_matrix || [];
               const pitchBullets = pillar?.pitch_bullets || [];
               const scope = ci?.scope_config || {};
               return (
                 <div className="space-y-6 mt-6">
+                  {((!bu.google_category && !bu.industry) || !bu.city) && (
+                    <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 flex items-center justify-between">
+                      <span>
+                        <strong>Action Required:</strong> Set both a <strong>Google Places Category</strong> and <strong>City</strong> in your Business Unit profile to accurately discover local competitors.
+                      </span>
+                      <button
+                        onClick={() => setShowEditModal(true)}
+                        className="ml-4 rounded bg-amber-600 px-3 py-1.5 text-white text-xs font-medium hover:bg-amber-700"
+                      >
+                        Complete Profile
+                      </button>
+                    </div>
+                  )}
                   <div className="card animate-fade-in">
                     <div className="flex flex-wrap items-end gap-4">
                       <div>
@@ -2647,6 +2658,40 @@ export default function BuCommandCenterPage() {
                     </div>
                   )}
 
+                  {advantageMatrix.length > 0 && (
+                    <div className="card animate-fade-in">
+                      <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Advantage Matrix</h3>
+                      <div className="overflow-x-auto">
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>Dimension</th>
+                              <th>You</th>
+                              <th>Market Avg</th>
+                              <th>Status</th>
+                              <th>Pitch Wedge</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {advantageMatrix.map((m: any, i: number) => (
+                              <tr key={i}>
+                                <td className="text-xs font-semibold">{m.dimension}</td>
+                                <td className="font-mono text-xs">{m.client_value}</td>
+                                <td className="font-mono text-xs">{m.market_benchmark}</td>
+                                <td className="text-xs">
+                                  <span style={{ color: m.status === "leading" ? "#22c55e" : "#f43f5e" }}>
+                                    {m.status}
+                                  </span>
+                                </td>
+                                <td className="text-xs">{m.pitch_wedge}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
                   {sem?.status === "fallback_insufficient_corpus" && (
                     <div
                       className="card animate-fade-in flex items-start gap-3"
@@ -2699,6 +2744,7 @@ export default function BuCommandCenterPage() {
                               <th>Address</th>
                               <th>Rating</th>
                               <th>Reviews</th>
+                              <th>Social</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2709,6 +2755,15 @@ export default function BuCommandCenterPage() {
                                 <td className="text-xs">{c.address || "—"}</td>
                                 <td className="font-mono text-xs">{c.rating ?? "—"}</td>
                                 <td className="font-mono text-xs">{c.reviews_count ?? c.review_count ?? 0}</td>
+                                <td className="text-xs">
+                                  <div className="flex gap-1">
+                                    {c.website_uri && <a href={c.website_uri} target="_blank" rel="noopener noreferrer" className="opacity-70 hover:opacity-100" title="Website">🌐</a>}
+                                    {c.social_links?.instagram && <a href={c.social_links.instagram} target="_blank" rel="noopener noreferrer" title="Instagram">📸</a>}
+                                    {c.social_links?.facebook && <a href={c.social_links.facebook} target="_blank" rel="noopener noreferrer" title="Facebook">📘</a>}
+                                    {c.social_links?.tiktok && <a href={c.social_links.tiktok} target="_blank" rel="noopener noreferrer" title="TikTok">🎵</a>}
+                                    {c.social_links?.linkedin && <a href={c.social_links.linkedin} target="_blank" rel="noopener noreferrer" title="LinkedIn">💼</a>}
+                                  </div>
+                                </td>
                               </tr>
                             ))}
                           </tbody>
