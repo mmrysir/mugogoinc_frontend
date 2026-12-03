@@ -2513,9 +2513,15 @@ export default function BuCommandCenterPage() {
 
             {activeTab === "competitors" && (() => {
               const ci = (bu as any)?.digital_footprint_metrics?.competitive_intelligence;
-              const competitors = ci?.competitor_matrix || [];
+              const competitors = ci?.competitors || ci?.competitor_matrix || [];
               const sem = ci?.semantic_intelligence || {};
               const pillar = ci?.pillar_summary || {};
+              const pillarGrade = ci?.pillar_grade ?? pillar?.grade ?? "—";
+              const clientRating = ci?.client_rating ?? (bu as any)?.google_business_rating ?? "—";
+              const marketAvgRating = ci?.market_avg_rating ?? null;
+              const sentimentDelta = ci?.sentiment_delta ?? sem?.sentiment_delta ?? null;
+              const advantages = ci?.competitor_advantages || sem?.competitor_advantages || [];
+              const vulnerabilities = ci?.market_vulnerabilities || sem?.competitor_vulnerabilities || [];
               const pitchBullets = pillar?.pitch_bullets || [];
               const scope = ci?.scope_config || {};
               return (
@@ -2554,20 +2560,21 @@ export default function BuCommandCenterPage() {
 
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
-                      <p className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>{pillar?.grade ?? "—"}</p>
-                      <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Pillar Grade ({pillar?.score ?? 0}/100)</p>
+                      <p className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>{pillarGrade}</p>
+                      <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Pillar Grade ({pillar?.score ?? pillarGrade ?? 0}/100)</p>
                       {pillar?.market_rank != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>#{pillar.market_rank} of {pillar.total_evaluated}</p>}
                     </div>
                     <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
-                      <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{bu.google_business_rating ?? "—"}★</p>
+                      <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{clientRating}★</p>
                       <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Your Rating</p>
+                      {marketAvgRating != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Market avg {marketAvgRating}★</p>}
                     </div>
                     <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
                       <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
-                        {sem?.sentiment_delta != null ? ((sem.sentiment_delta >= 0 ? "+" : "") + Number(sem.sentiment_delta).toFixed(2)) : "—"}
+                        {sentimentDelta != null ? ((sentimentDelta >= 0 ? "+" : "") + Number(sentimentDelta).toFixed(2)) : "—"}
                       </p>
                       <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Sentiment Delta</p>
-                      <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Client {sem?.client_sentiment?.compound ?? 0} vs Market {sem?.market_avg_sentiment?.compound ?? 0}</p>
+                      <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Client {clientRating} vs Market {marketAvgRating ?? "—"}</p>
                     </div>
                     <button
                       type="button"
@@ -2613,19 +2620,19 @@ export default function BuCommandCenterPage() {
                     <div className="card animate-fade-in">
                       <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Competitor Advantages</h3>
                       <div className="flex flex-wrap gap-2">
-                        {(sem?.competitor_advantages || []).map((p: string, i: number) => (
+                        {(advantages || []).map((p: string, i: number) => (
                           <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(34,197,94,0.12)", color: "#22c55e" }}>{p}</span>
                         ))}
-                        {(sem?.competitor_advantages || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No data yet. Run a scope analysis.</p>}
+                        {(advantages || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No data yet. Run a scope analysis.</p>}
                       </div>
                     </div>
                     <div className="card animate-fade-in">
                       <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Market Vulnerabilities (Pitch Wedges)</h3>
                       <div className="flex flex-wrap gap-2">
-                        {(sem?.competitor_vulnerabilities || []).map((p: string, i: number) => (
+                        {(vulnerabilities || []).map((p: string, i: number) => (
                           <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(244,63,94,0.12)", color: "#f43f5e" }}>{p}</span>
                         ))}
-                        {(sem?.competitor_vulnerabilities || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No data yet. Run a scope analysis.</p>}
+                        {(vulnerabilities || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No data yet. Run a scope analysis.</p>}
                       </div>
                     </div>
                   </div>
@@ -2644,27 +2651,21 @@ export default function BuCommandCenterPage() {
                         <table className="data-table">
                           <thead>
                             <tr>
-                              <th>Rank</th>
+                              <th>#</th>
                               <th>Business</th>
-                              <th>Distance</th>
+                              <th>Address</th>
                               <th>Rating</th>
                               <th>Reviews</th>
-                              <th>Sentiment</th>
-                              <th>Top Advantage</th>
-                              <th>Primary Vulnerability</th>
                             </tr>
                           </thead>
                           <tbody>
                             {competitors.map((c: any, idx: number) => (
                               <tr key={c.place_id || idx}>
-                                <td className="font-mono text-xs">{c.rank ?? idx + 1}</td>
+                                <td className="font-mono text-xs">{idx + 1}</td>
                                 <td><div className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{c.name}</div></td>
-                                <td className="text-xs">{c.distance_meters ? (c.distance_meters / 1000).toFixed(1) + " km" : "—"}</td>
+                                <td className="text-xs">{c.address || "—"}</td>
                                 <td className="font-mono text-xs">{c.rating ?? "—"}</td>
-                                <td className="font-mono text-xs">{c.review_count ?? 0}</td>
-                                <td className="font-mono text-xs">{c.sentiment_compound != null ? Number(c.sentiment_compound).toFixed(2) : "—"}</td>
-                                <td className="text-xs">{c.top_advantage || "—"}</td>
-                                <td className="text-xs">{c.top_vulnerability || "—"}</td>
+                                <td className="font-mono text-xs">{c.reviews_count ?? c.review_count ?? 0}</td>
                               </tr>
                             ))}
                           </tbody>
