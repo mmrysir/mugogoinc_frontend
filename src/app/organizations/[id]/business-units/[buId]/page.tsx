@@ -2251,6 +2251,7 @@ export default function BuCommandCenterPage() {
                     />
                     <ProfileRow icon="location_city" label="Primary City" value={bu.city} empty="Not set" />
                     <ProfileRow icon="category" label="Industry / Category" value={bu.industry} empty="Not set" />
+                    <ProfileRow icon="place" label="Google Places Category" value={(bu as any).google_category} empty="Not set" />
                     <ProfileRow icon="call" label="Business Phone" value={bu.phone} mono empty="Not set" />
                     <ProfileRow icon="smartphone" label="Owner WhatsApp" value={bu.owner_whatsapp_number} mono />
                     <ProfileRow icon="email" label="Owner Email" value={bu.owner_email} />
