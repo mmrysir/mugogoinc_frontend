@@ -2522,6 +2522,7 @@ export default function BuCommandCenterPage() {
               const sentimentDelta = ci?.sentiment_delta ?? sem?.sentiment_delta ?? null;
               const advantages = ci?.competitor_advantages || sem?.competitor_advantages || [];
               const vulnerabilities = ci?.market_vulnerabilities || sem?.competitor_vulnerabilities || [];
+              const suggestedBlogTopics = ci?.suggested_blog_topics || [];
               const pitchBullets = pillar?.pitch_bullets || [];
               const scope = ci?.scope_config || {};
               return (
@@ -2603,6 +2604,20 @@ export default function BuCommandCenterPage() {
                           <li key={i} className="text-xs flex items-start gap-2" style={{ color: "var(--text-secondary)" }}>
                             <span className="material-symbols-outlined text-sm mt-0.5" style={{ color: "var(--accent-amber)" }}>campaign</span>
                             {b}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {suggestedBlogTopics.length > 0 && (
+                    <div className="card animate-fade-in" style={{ borderColor: "rgba(59,130,246,0.3)", background: "rgba(59,130,246,0.06)" }}>
+                      <h3 className="text-sm font-bold mb-2" style={{ color: "var(--text-primary)" }}>Suggested SEO Blog Topics</h3>
+                      <ul className="space-y-1">
+                        {suggestedBlogTopics.map((t: string, i: number) => (
+                          <li key={i} className="text-xs flex items-start gap-2" style={{ color: "var(--text-secondary)" }}>
+                            <span className="material-symbols-outlined text-sm mt-0.5" style={{ color: "#3b82f6" }}>article</span>
+                            {t}
                           </li>
                         ))}
                       </ul>
