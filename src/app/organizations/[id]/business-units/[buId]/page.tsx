@@ -11,6 +11,8 @@ import {
   KeywordIdea,
   ScrapedMetadata,
   AuthUser,
+  CiReadiness,
+  CiRunPayload,
 } from "@/lib/api";
 import Sidebar from "@/components/Sidebar";
 import AuditCard from "@/components/audit/AuditCard";
@@ -1490,12 +1492,19 @@ export default function BuCommandCenterPage() {
   const [accountDiagnostics, setAccountDiagnostics] = useState<AdsDiagnostics | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [runningFootprint, setRunningFootprint] = useState(false);
-  const [runningCompetitors, setRunningCompetitors] = useState(false);
   const [pipelineData, setPipelineData] = useState<any>(null);
   const [loadingPipeline, setLoadingPipeline] = useState(false);
   const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
   const [scopeRadius, setScopeRadius] = useState(10000);
   const [scopeLimit, setScopeLimit] = useState(5);
+  // ── Competitive Intelligence (read from /ci/latest, never digital_footprint_metrics) ──
+  const [ciReadiness, setCiReadiness] = useState<CiReadiness | null>(null);
+  const [ciData, setCiData] = useState<CiRunPayload | null>(null);
+  const [ciLoading, setCiLoading] = useState(false);
+  const [ciError, setCiError] = useState<string | null>(null);
+  const [ciRunning, setCiRunning] = useState(false);
+  const [ciReanalyzing, setCiReanalyzing] = useState(false);
+  const [ciRunId, setCiRunId] = useState<string | null>(null);
 
   const handleDiscoverSocials = async () => {
     if (!bu) return;
@@ -1523,21 +1532,89 @@ export default function BuCommandCenterPage() {
     }
   };
 
-  const handleRefreshCompetitors = async () => {
-    if (!bu) return;
-    setRunningCompetitors(true);
+  const loadCiReadiness = useCallback(async () => {
+    if (!buId) return;
     try {
-      await api.businessUnits.refreshCompetitors(bu.id, {
-        radius: scopeRadius,
+      setCiReadiness(await api.businessUnits.getCiReadiness(buId));
+    } catch {
+      setCiReadiness(null);
+    }
+  }, [buId]);
+
+  // Reads the cached snapshot only — zero Google calls.
+  const loadCiLatest = useCallback(async () => {
+    if (!buId) return;
+    setCiLoading(true);
+    setCiError(null);
+    try {
+      const payload = await api.businessUnits.getCiLatest(buId, {
+        radius_m: scopeRadius,
         top_n: scopeLimit,
-        force_refresh: true,
       });
-      await fetchData();
-      setToast("Competitive intelligence refreshed.");
+      setCiData(payload);
     } catch (err: unknown) {
-      setToast(err instanceof Error ? err.message : "Competitor refresh failed.");
+      setCiData(null);
+      setCiError(err instanceof Error ? err.message : "Failed to load the CI snapshot.");
     } finally {
-      setRunningCompetitors(false);
+      setCiLoading(false);
+    }
+  }, [buId, scopeRadius, scopeLimit]);
+
+  const pollCiRun = useCallback(
+    async (runId: string) => {
+      const deadline = Date.now() + 180_000;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 2500));
+        try {
+          const run = await api.businessUnits.getCiRun(buId, runId);
+          if (run.status === "succeeded" || run.status === "failed") {
+            setCiData(run);
+            if (run.status === "failed") {
+              setCiError(`Run failed: ${run.error_code || "unknown"}`);
+            }
+            return run;
+          }
+        } catch {
+          // The background task may not have written its first stage yet.
+        }
+      }
+      throw new Error("Timed out waiting for the CI run to finish.");
+    },
+    [buId]
+  );
+
+  const handleRefreshFromGoogle = async () => {
+    if (!bu) return;
+    setCiRunning(true);
+    setCiError(null);
+    try {
+      const { run_id } = await api.businessUnits.createCiRun(bu.id, {
+        radius_m: scopeRadius,
+        top_n: scopeLimit,
+      });
+      setCiRunId(run_id);
+      await pollCiRun(run_id);
+      setToast("Competitive intelligence refreshed from Google.");
+    } catch (err: unknown) {
+      setCiError(err instanceof Error ? err.message : "Google refresh failed.");
+    } finally {
+      setCiRunning(false);
+      setCiRunId(null);
+    }
+  };
+
+  const handleReanalyze = async () => {
+    if (!bu) return;
+    setCiReanalyzing(true);
+    setCiError(null);
+    try {
+      const payload = await api.businessUnits.reanalyzeCi(bu.id);
+      setCiData(payload);
+      setToast("Analysis re-run (no Google calls).");
+    } catch (err: unknown) {
+      setCiError(err instanceof Error ? err.message : "Re-analysis failed.");
+    } finally {
+      setCiReanalyzing(false);
     }
   };
 
@@ -1736,6 +1813,14 @@ export default function BuCommandCenterPage() {
       fetchPipeline();
     }
   }, [activeTab, bu]);
+
+  // CI tab: load readiness once and the cached snapshot for the current scope.
+  // Re-scoping (radius / Top-N) only re-reads /ci/latest — no Google calls.
+  useEffect(() => {
+    if (activeTab !== "competitors" || !bu) return;
+    loadCiReadiness();
+    loadCiLatest();
+  }, [activeTab, bu, loadCiReadiness, loadCiLatest]);
 
   useEffect(() => {
     if (!toast) return;
@@ -2624,26 +2709,58 @@ export default function BuCommandCenterPage() {
             )}
 
             {activeTab === "competitors" && (() => {
-              const ci = (bu as any)?.digital_footprint_metrics?.competitive_intelligence;
-              const competitors = ci?.competitors || ci?.competitor_matrix || [];
-              const sem = ci?.semantic_intelligence || {};
-              const pillar = ci?.pillar_summary || {};
-              const pillarGrade = ci?.pillar_grade ?? pillar?.grade ?? "—";
-              const clientRating = ci?.client_rating ?? (bu as any)?.google_business_rating ?? "—";
-              const marketAvgRating = ci?.market_avg_rating ?? null;
-              const sentimentDelta = ci?.sentiment_delta ?? sem?.sentiment_delta ?? null;
-              const advantages = ci?.competitor_advantages || sem?.competitor_advantages || [];
-              const vulnerabilities = ci?.market_vulnerabilities || sem?.competitor_vulnerabilities || [];
-              const suggestedBlogTopics = ci?.suggested_blog_topics || [];
-              const advantageMatrix = ci?.advantage_matrix || [];
+              // The tab reads /ci/latest only — never digital_footprint_metrics.
+              const full = (ciData?.full || {}) as Record<string, any>;
+              const competitors = ciData?.data || [];
+              const sem = full.semantic_intelligence || {};
+              const pillar = full.pillar_summary || {};
+              const pillarGrade = full.pillar_grade ?? pillar?.grade ?? "—";
+              const clientRating = full.client_rating ?? bu.google_business_rating ?? "—";
+              const marketAvgRating = full.market_avg_rating ?? null;
+              const sentimentDelta = full.sentiment_delta ?? sem?.sentiment_delta ?? null;
+              const advantages = full.competitor_advantages || sem?.competitor_advantages || [];
+              const vulnerabilities = full.market_vulnerabilities || sem?.competitor_vulnerabilities || [];
+              const suggestedBlogTopics = full.suggested_blog_topics || [];
+              const advantageMatrix = full.advantage_matrix || [];
               const pitchBullets = pillar?.pitch_bullets || [];
-              const scope = ci?.scope_config || {};
+              const stages = (ciData?.stages || {}) as Record<string, string>;
+              const analysisSource = ciData?.analysis_source;
+              const notReady = ciReadiness ? !ciReadiness.ready : false;
+              const noData = ciData?.status === "no_data";
+              const hasSnapshot = !!ciData && !!ciData.run_id && !noData;
+              const scopeLabel =
+                full.scope_config?.scope_label ||
+                (ciData?.fetched_radius_m
+                  ? `${Math.round((ciData.fetched_radius_m || 0) / 1000)}km radius`
+                  : null);
+              const fmtDate = (v?: string | null) =>
+                v ? new Date(v).toLocaleString() : "—";
+              const stageOrder: [string, string][] = [
+                ["anchor", "Anchor"],
+                ["discover", "Discover"],
+                ["enrich", "Enrich"],
+                ["analyze", "Analyze"],
+              ];
+              const stageStyle = (s?: string) => {
+                if (!s) return { background: "rgba(107,114,128,0.12)", color: "var(--text-muted)" };
+                if (s === "ok") return { background: "rgba(34,197,94,0.12)", color: "#22c55e" };
+                if (s === "cached") return { background: "rgba(59,130,246,0.12)", color: "#3b82f6" };
+                if (s === "pending") return { background: "rgba(245,158,11,0.12)", color: "#f59e0b" };
+                if (s.startsWith("failed")) return { background: "rgba(244,63,94,0.12)", color: "#f43f5e" };
+                return { background: "rgba(107,114,128,0.12)", color: "var(--text-muted)" };
+              };
               return (
                 <div className="space-y-6 mt-6">
-                  {((!bu.google_category && !bu.industry) || !bu.city) && (
-                    <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 flex items-center justify-between">
+                  {/* ── Readiness banner ─────────────────────────────────── */}
+                  {notReady && (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 flex items-center justify-between">
                       <span>
-                        <strong>Action Required:</strong> Set both a <strong>Google Places Category</strong> and <strong>City</strong> in your Business Unit profile to accurately discover local competitors.
+                        <strong>Competitive Intelligence is not ready.</strong>{" "}
+                        Missing: <span className="font-mono">{ciReadiness?.missing.join(", ")}</span>
+                        {ciReadiness?.warnings?.length ? (
+                          <> — warnings: <span className="font-mono">{ciReadiness.warnings.join(", ")}</span></>
+                        ) : null}
+                        . Add coordinates and a category in the profile.
                       </span>
                       <button
                         onClick={() => setShowEditModal(true)}
@@ -2653,10 +2770,17 @@ export default function BuCommandCenterPage() {
                       </button>
                     </div>
                   )}
+                  {!notReady && ciReadiness?.warnings?.length ? (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                      <strong>Heads up:</strong> {ciReadiness.warnings.join(", ")}.
+                    </div>
+                  ) : null}
+
+                  {/* ── Scope controls (zero Google calls) ───────────────── */}
                   <div className="card animate-fade-in">
                     <div className="flex flex-wrap items-end gap-4">
                       <div>
-                        <label className="form-label">Radius (m)</label>
+                        <label className="form-label">Radius</label>
                         <select className="form-input" value={scopeRadius} onChange={(e) => setScopeRadius(Number(e.target.value))}>
                           <option value={2000}>2 km</option>
                           <option value={5000}>5 km</option>
@@ -2669,200 +2793,301 @@ export default function BuCommandCenterPage() {
                       <div>
                         <label className="form-label">Top N rivals</label>
                         <select className="form-input" value={scopeLimit} onChange={(e) => setScopeLimit(Number(e.target.value))}>
-                          <option value={2}>Top 2</option>
                           <option value={3}>Top 3</option>
                           <option value={5}>Top 5</option>
-                          <option value={8}>Top 8</option>
                           <option value={10}>Top 10</option>
                           <option value={15}>Top 15</option>
                           <option value={20}>Top 20</option>
-                          <option value={50}>Top 50</option>
-                          <option value={100}>Top 100</option>
                         </select>
                       </div>
-                      <button type="button" onClick={() => handleRefreshCompetitors()} disabled={runningCompetitors} className="btn btn-primary flex items-center gap-2">
-                        {runningCompetitors && <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>}
-                        {runningCompetitors ? "Analyzing..." : "Re-Scope & Analyze Market"}
+                      <button
+                        type="button"
+                        onClick={handleRefreshFromGoogle}
+                        disabled={ciRunning || notReady}
+                        className="btn btn-primary flex items-center gap-2"
+                        title={notReady ? "Complete the profile first" : "Fetch fresh competitors from Google Places"}
+                      >
+                        {ciRunning && <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>}
+                        {ciRunning ? "Refreshing…" : "Refresh from Google"}
                       </button>
-                      {scope?.scope_label && (
-                        <span className="text-xs" style={{ color: "var(--text-muted)" }}>{scope.scope_label}</span>
+                      <button
+                        type="button"
+                        onClick={handleReanalyze}
+                        disabled={ciReanalyzing || !hasSnapshot}
+                        className="btn btn-ghost flex items-center gap-2"
+                        title={hasSnapshot ? "Re-run AI analysis on the stored snapshot (no Google calls)" : "Refresh from Google first"}
+                      >
+                        {ciReanalyzing && <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>}
+                        {ciReanalyzing ? "Re-running…" : "Re-run analysis"}
+                      </button>
+                    </div>
+                    <p className="text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>
+                      Changing radius or Top N re-reads the cached snapshot instantly — no Google calls.
+                    </p>
+                  </div>
+
+                  {/* ── Snapshot header ──────────────────────────────────── */}
+                  {hasSnapshot && (
+                    <div className="card animate-fade-in">
+                      <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: "var(--text-secondary)" }}>
+                        <span className="font-semibold" style={{ color: "var(--text-primary)" }}>Snapshot</span>
+                        <span>· {fmtDate(ciData?.fetched_at)}</span>
+                        {ciData?.fetched_radius_m ? (
+                          <span>· {Math.round((ciData.fetched_radius_m || 0) / 1000)} km</span>
+                        ) : null}
+                        {ciData?.fetched_top_n ? <span>· Top {ciData.fetched_top_n}</span> : null}
+                        <span className="px-2 py-0.5 rounded-full" style={{ background: "rgba(107,114,128,0.12)", color: "var(--text-muted)" }}>
+                          source: {ciData?.source || "—"}
+                        </span>
+                        <span
+                          className="px-2 py-0.5 rounded-full"
+                          style={{
+                            background: analysisSource === "ai" ? "rgba(59,130,246,0.12)" : "rgba(107,114,128,0.12)",
+                            color: analysisSource === "ai" ? "#3b82f6" : "var(--text-muted)",
+                          }}
+                        >
+                          {analysisSource === "ai" ? "AI analysis" : "Heuristic analysis"}
+                        </span>
+                        {ciData?.stale && (
+                          <span className="px-2 py-0.5 rounded-full" style={{ background: "rgba(244,63,94,0.12)", color: "#f43f5e" }}>stale</span>
+                        )}
+                        {ciData?.needs_refresh && (
+                          <span className="px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.12)", color: "#f59e0b" }}>needs refresh</span>
+                        )}
+                        {scopeLabel && <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>· {scopeLabel}</span>}
+                      </div>
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        {stageOrder.map(([key, label]) => (
+                          <span key={key} className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={stageStyle(stages[key])}>
+                            {label}: {stages[key] || "—"}
+                          </span>
+                        ))}
+                      </div>
+                      {ciData?.stale && ciData?.stale_reason && (
+                        <p className="text-[11px] mt-2" style={{ color: "#f43f5e" }}>{ciData.stale_reason}</p>
+                      )}
+                      {ciData?.needs_refresh && (
+                        <p className="text-[11px] mt-1" style={{ color: "#f59e0b" }}>
+                          This snapshot doesn&apos;t fully cover the selected scope. Click &quot;Refresh from Google&quot; to widen it.
+                        </p>
                       )}
                     </div>
-                  </div>
+                  )}
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
-                      <p className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>{pillarGrade}</p>
-                      <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Pillar Grade ({pillar?.score ?? pillarGrade ?? 0}/100)</p>
-                      {pillar?.market_rank != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>#{pillar.market_rank} of {pillar.total_evaluated}</p>}
+                  {/* ── Distinct state screens ───────────────────────────── */}
+                  {ciLoading && (
+                    <div className="card animate-fade-in text-sm" style={{ color: "var(--text-muted)" }}>
+                      <span className="material-symbols-outlined animate-spin text-sm align-middle mr-2">progress_activity</span>
+                      Loading the cached snapshot…
                     </div>
-                    <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
-                      <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{clientRating}★</p>
-                      <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Your Rating</p>
-                      {marketAvgRating != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Market avg {marketAvgRating}★</p>}
+                  )}
+                  {ciError && (
+                    <div className="card animate-fade-in flex items-start gap-3" style={{ borderColor: "rgba(244,63,94,0.3)", background: "rgba(244,63,94,0.06)" }}>
+                      <span className="material-symbols-outlined text-base mt-0.5" style={{ color: "#f43f5e" }}>error</span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold" style={{ color: "#f43f5e" }}>{ciError}</p>
+                        <button type="button" onClick={loadCiLatest} className="text-[11px] mt-1 underline" style={{ color: "var(--accent-blue)" }}>
+                          Retry
+                        </button>
+                      </div>
                     </div>
-                    <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
-                      <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
-                        {sentimentDelta != null ? ((sentimentDelta >= 0 ? "+" : "") + Number(sentimentDelta).toFixed(2)) : "—"}
-                      </p>
-                      <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Sentiment Delta</p>
-                      <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Client {clientRating} vs Market {marketAvgRating ?? "—"}</p>
+                  )}
+                  {ciRunning && (
+                    <div className="card animate-fade-in text-xs" style={{ color: "var(--text-secondary)" }}>
+                      <span className="material-symbols-outlined animate-spin text-sm align-middle mr-2">progress_activity</span>
+                      Running a Google refresh{ciRunId ? <> (run <span className="font-mono">{ciRunId.slice(0, 8)}</span>)</> : null}…
+                      This can take up to a minute.
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowSocialVerifyModal(true)}
-                      className="p-3 rounded-lg border text-center w-full"
-                      style={{ background: "var(--bg-card)", borderColor: "var(--border)", cursor: "pointer" }}
-                    >
-                      <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
-                        {Object.values((bu as any)?.social_profiles || {}).filter((v: any) => v?.verified).length || 0}/5
-                      </p>
-                      <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Verified Socials</p>
-                      <p className="text-[9px]" style={{ color: "var(--accent-blue)" }}>Click to manage →</p>
-                    </button>
-                  </div>
-
-                  {pitchBullets.length > 0 && (
-                    <div className="card animate-fade-in" style={{ borderColor: "rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.06)" }}>
-                      <h3 className="text-sm font-bold mb-2" style={{ color: "var(--text-primary)" }}>Agency Outreach Talking Points</h3>
-                      <ul className="space-y-1">
-                        {pitchBullets.map((b: string, i: number) => (
-                          <li key={i} className="text-xs flex items-start gap-2" style={{ color: "var(--text-secondary)" }}>
-                            <span className="material-symbols-outlined text-sm mt-0.5" style={{ color: "var(--accent-amber)" }}>campaign</span>
-                            {b}
-                          </li>
-                        ))}
-                      </ul>
+                  )}
+                  {!ciLoading && noData && (
+                    <div className="card animate-fade-in text-center py-10" style={{ color: "var(--text-muted)" }}>
+                      <Icon name="travel_explore" size="lg" />
+                      <p className="mt-2 text-sm">No cached snapshot matches this scope.</p>
+                      <p className="text-xs mt-1">Click &quot;Refresh from Google&quot; to discover competitors for this radius and Top N.</p>
                     </div>
                   )}
 
-                  {suggestedBlogTopics.length > 0 && (
-                    <div className="card animate-fade-in" style={{ borderColor: "rgba(59,130,246,0.3)", background: "rgba(59,130,246,0.06)" }}>
-                      <h3 className="text-sm font-bold mb-2" style={{ color: "var(--text-primary)" }}>Suggested SEO Blog Topics</h3>
-                      <ul className="space-y-1">
-                        {suggestedBlogTopics.map((t: string, i: number) => (
-                          <li key={i} className="text-xs flex items-start gap-2" style={{ color: "var(--text-secondary)" }}>
-                            <span className="material-symbols-outlined text-sm mt-0.5" style={{ color: "#3b82f6" }}>article</span>
-                            {t}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  {hasSnapshot && (
+                    <>
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+                          <p className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>{pillarGrade}</p>
+                          <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Pillar Grade ({pillar?.score ?? 0}/100)</p>
+                          {pillar?.market_rank != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>#{pillar.market_rank} of {pillar.total_evaluated}</p>}
+                        </div>
+                        <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+                          <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{clientRating}★</p>
+                          <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Your Rating</p>
+                          {marketAvgRating != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Market avg {marketAvgRating}★</p>}
+                        </div>
+                        <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
+                          <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
+                            {sentimentDelta != null ? ((sentimentDelta >= 0 ? "+" : "") + Number(sentimentDelta).toFixed(2)) : "—"}
+                          </p>
+                          <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Sentiment Delta</p>
+                          <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Client {clientRating} vs Market {marketAvgRating ?? "—"}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowSocialVerifyModal(true)}
+                          className="p-3 rounded-lg border text-center w-full"
+                          style={{ background: "var(--bg-card)", borderColor: "var(--border)", cursor: "pointer" }}
+                        >
+                          <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
+                            {Object.values((bu as any)?.social_profiles || {}).filter((v: any) => v?.verified).length || 0}/5
+                          </p>
+                          <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Verified Socials</p>
+                          <p className="text-[9px]" style={{ color: "var(--accent-blue)" }}>Click to manage →</p>
+                        </button>
+                      </div>
 
-                  {advantageMatrix.length > 0 && (
-                    <div className="card animate-fade-in">
-                      <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Advantage Matrix</h3>
-                      <div className="overflow-x-auto">
-                        <table className="data-table">
-                          <thead>
-                            <tr>
-                              <th>Dimension</th>
-                              <th>You</th>
-                              <th>Market Avg</th>
-                              <th>Status</th>
-                              <th>Pitch Wedge</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {advantageMatrix.map((m: any, i: number) => (
-                              <tr key={i}>
-                                <td className="text-xs font-semibold">{m.dimension}</td>
-                                <td className="font-mono text-xs">{m.client_value}</td>
-                                <td className="font-mono text-xs">{m.market_benchmark}</td>
-                                <td className="text-xs">
-                                  <span style={{ color: m.status === "leading" ? "#22c55e" : "#f43f5e" }}>
-                                    {m.status}
-                                  </span>
-                                </td>
-                                <td className="text-xs">{m.pitch_wedge}</td>
-                              </tr>
+                      {pitchBullets.length > 0 && (
+                        <div className="card animate-fade-in" style={{ borderColor: "rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.06)" }}>
+                          <h3 className="text-sm font-bold mb-2" style={{ color: "var(--text-primary)" }}>Agency Outreach Talking Points</h3>
+                          <ul className="space-y-1">
+                            {pitchBullets.map((b: string, i: number) => (
+                              <li key={i} className="text-xs flex items-start gap-2" style={{ color: "var(--text-secondary)" }}>
+                                <span className="material-symbols-outlined text-sm mt-0.5" style={{ color: "var(--accent-amber)" }}>campaign</span>
+                                {b}
+                              </li>
                             ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
+                          </ul>
+                        </div>
+                      )}
 
-                  {sem?.status === "fallback_insufficient_corpus" && (
-                    <div
-                      className="card animate-fade-in flex items-start gap-3"
-                      style={{ borderColor: "rgba(59,130,246,0.3)", background: "rgba(59,130,246,0.06)" }}
-                    >
-                      <span className="material-symbols-outlined text-base mt-0.5" style={{ color: "#3b82f6" }}>info</span>
-                      <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                        <strong>Local Market Corpus Note:</strong> Public review volume in the selected radius is currently sparse. Displaying regional benchmark insights while review gathering scales up.
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="card animate-fade-in">
-                      <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Competitor Advantages</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {(advantages || []).map((p: string, i: number) => (
-                          <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(34,197,94,0.12)", color: "#22c55e" }}>{p}</span>
-                        ))}
-                        {(advantages || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No data yet. Run a scope analysis.</p>}
-                      </div>
-                    </div>
-                    <div className="card animate-fade-in">
-                      <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Market Vulnerabilities (Pitch Wedges)</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {(vulnerabilities || []).map((p: string, i: number) => (
-                          <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(244,63,94,0.12)", color: "#f43f5e" }}>{p}</span>
-                        ))}
-                        {(vulnerabilities || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No data yet. Run a scope analysis.</p>}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="card animate-slide-up" style={{ padding: 0, overflow: "hidden" }}>
-                    <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
-                      <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Competitor Benchmarking Table</h2>
-                    </div>
-                    {competitors.length === 0 ? (
-                      <div className="py-12 text-center" style={{ color: "var(--text-muted)" }}>
-                        <Icon name="groups" size="lg" />
-                        <p className="mt-2 text-sm">No competitors discovered. Adjust scope and click "Re-Scope & Analyze Market".</p>
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="data-table">
-                          <thead>
-                            <tr>
-                              <th>#</th>
-                              <th>Business</th>
-                              <th>Address</th>
-                              <th>Rating</th>
-                              <th>Reviews</th>
-                              <th>Social</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {competitors.map((c: any, idx: number) => (
-                              <tr key={c.place_id || idx}>
-                                <td className="font-mono text-xs">{idx + 1}</td>
-                                <td><div className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{c.name}</div></td>
-                                <td className="text-xs">{c.address || "—"}</td>
-                                <td className="font-mono text-xs">{c.rating ?? "—"}</td>
-                                <td className="font-mono text-xs">{c.reviews_count ?? c.review_count ?? 0}</td>
-                                <td className="text-xs">
-                                  <div className="flex gap-1">
-                                    {c.website_uri && <a href={c.website_uri} target="_blank" rel="noopener noreferrer" className="opacity-70 hover:opacity-100" title="Website">🌐</a>}
-                                    {c.social_links?.instagram && <a href={c.social_links.instagram} target="_blank" rel="noopener noreferrer" title="Instagram">📸</a>}
-                                    {c.social_links?.facebook && <a href={c.social_links.facebook} target="_blank" rel="noopener noreferrer" title="Facebook">📘</a>}
-                                    {c.social_links?.tiktok && <a href={c.social_links.tiktok} target="_blank" rel="noopener noreferrer" title="TikTok">🎵</a>}
-                                    {c.social_links?.linkedin && <a href={c.social_links.linkedin} target="_blank" rel="noopener noreferrer" title="LinkedIn">💼</a>}
-                                  </div>
-                                </td>
-                              </tr>
+                      {suggestedBlogTopics.length > 0 && (
+                        <div className="card animate-fade-in" style={{ borderColor: "rgba(59,130,246,0.3)", background: "rgba(59,130,246,0.06)" }}>
+                          <h3 className="text-sm font-bold mb-2" style={{ color: "var(--text-primary)" }}>Suggested SEO Blog Topics</h3>
+                          <ul className="space-y-1">
+                            {suggestedBlogTopics.map((t: string, i: number) => (
+                              <li key={i} className="text-xs flex items-start gap-2" style={{ color: "var(--text-secondary)" }}>
+                                <span className="material-symbols-outlined text-sm mt-0.5" style={{ color: "#3b82f6" }}>article</span>
+                                {t}
+                              </li>
                             ))}
-                          </tbody>
-                        </table>
+                          </ul>
+                        </div>
+                      )}
+
+                      {advantageMatrix.length > 0 && (
+                        <div className="card animate-fade-in">
+                          <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Advantage Matrix</h3>
+                          <div className="overflow-x-auto">
+                            <table className="data-table">
+                              <thead>
+                                <tr>
+                                  <th>Dimension</th>
+                                  <th>You</th>
+                                  <th>Market Avg</th>
+                                  <th>Status</th>
+                                  <th>Pitch Wedge</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {advantageMatrix.map((m: any, i: number) => (
+                                  <tr key={i}>
+                                    <td className="text-xs font-semibold">{m.dimension}</td>
+                                    <td className="font-mono text-xs">{m.client_value}</td>
+                                    <td className="font-mono text-xs">{m.market_benchmark}</td>
+                                    <td className="text-xs">
+                                      <span style={{ color: m.status === "leading" ? "#22c55e" : "#f43f5e" }}>{m.status}</span>
+                                    </td>
+                                    <td className="text-xs">{m.pitch_wedge}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+
+                      {(sem?.status === "fallback_insufficient_corpus" || full.analysis_status === "insufficient_review_data") && (
+                        <div
+                          className="card animate-fade-in flex items-start gap-3"
+                          style={{ borderColor: "rgba(59,130,246,0.3)", background: "rgba(59,130,246,0.06)" }}
+                        >
+                          <span className="material-symbols-outlined text-base mt-0.5" style={{ color: "#3b82f6" }}>info</span>
+                          <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                            <strong>Insufficient review data:</strong> public review volume in this radius is sparse, so the analysis uses structured competitor data and regional benchmarks.
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div className="card animate-fade-in">
+                          <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Competitor Advantages</h3>
+                          <div className="flex flex-wrap gap-2">
+                            {(advantages || []).map((p: string, i: number) => (
+                              <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(34,197,94,0.12)", color: "#22c55e" }}>{p}</span>
+                            ))}
+                            {(advantages || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No analysis yet. Click &quot;Re-run analysis&quot;.</p>}
+                          </div>
+                        </div>
+                        <div className="card animate-fade-in">
+                          <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Market Vulnerabilities (Pitch Wedges)</h3>
+                          <div className="flex flex-wrap gap-2">
+                            {(vulnerabilities || []).map((p: string, i: number) => (
+                              <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(244,63,94,0.12)", color: "#f43f5e" }}>{p}</span>
+                            ))}
+                            {(vulnerabilities || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No analysis yet. Click &quot;Re-run analysis&quot;.</p>}
+                          </div>
+                        </div>
                       </div>
-                    )}
-                  </div>
+
+                      <div className="card animate-slide-up" style={{ padding: 0, overflow: "hidden" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+                          <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Competitor Benchmarking Table</h2>
+                        </div>
+                        {competitors.length === 0 ? (
+                          <div className="py-12 text-center" style={{ color: "var(--text-muted)" }}>
+                            <Icon name="groups" size="lg" />
+                            <p className="mt-2 text-sm">No competitors in this scope. Widen the radius or click &quot;Refresh from Google&quot;.</p>
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="data-table">
+                              <thead>
+                                <tr>
+                                  <th>#</th>
+                                  <th>Business</th>
+                                  <th>Address</th>
+                                  <th>Rating</th>
+                                  <th>Reviews</th>
+                                  <th>Distance</th>
+                                  <th>Social</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {competitors.map((c: any, idx: number) => (
+                                  <tr key={c.place_id || idx}>
+                                    <td className="font-mono text-xs">{idx + 1}</td>
+                                    <td><div className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{c.name}</div></td>
+                                    <td className="text-xs">{c.address || "—"}</td>
+                                    <td className="font-mono text-xs">{c.rating ?? "—"}</td>
+                                    <td className="font-mono text-xs">{c.reviews_count ?? c.review_count ?? 0}</td>
+                                    <td className="font-mono text-xs">
+                                      {(c.distance_meters ?? c.distance_m) != null
+                                        ? `${Math.round(Number(c.distance_meters ?? c.distance_m))} m`
+                                        : "—"}
+                                    </td>
+                                    <td className="text-xs">
+                                      <div className="flex gap-1">
+                                        {c.website_uri && <a href={c.website_uri} target="_blank" rel="noopener noreferrer" className="opacity-70 hover:opacity-100" title="Website">🌐</a>}
+                                        {c.social_links?.instagram && <a href={c.social_links.instagram} target="_blank" rel="noopener noreferrer" title="Instagram">📸</a>}
+                                        {c.social_links?.facebook && <a href={c.social_links.facebook} target="_blank" rel="noopener noreferrer" title="Facebook">📘</a>}
+                                        {c.social_links?.tiktok && <a href={c.social_links.tiktok} target="_blank" rel="noopener noreferrer" title="TikTok">🎵</a>}
+                                        {c.social_links?.linkedin && <a href={c.social_links.linkedin} target="_blank" rel="noopener noreferrer" title="LinkedIn">💼</a>}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })()}

@@ -269,6 +269,51 @@ export interface BusinessUnit {
   created_at: string;
 }
 
+// ── Competitive Intelligence (/ci/latest) ────────────────────────────────────
+
+export interface CiReadiness {
+  ready: boolean;
+  missing: string[];
+  warnings: string[];
+}
+
+export interface CiCompetitor {
+  name: string;
+  place_id?: string | null;
+  address?: string | null;
+  rating?: number | null;
+  reviews_count?: number | null;
+  review_count?: number | null;
+  distance_m?: number | null;
+  distance_meters?: number | null;
+  website_uri?: string | null;
+  social_links?: Record<string, string> | null;
+  top_advantage?: string | null;
+  top_vulnerability?: string | null;
+  sentiment_compound?: number | null;
+  [key: string]: unknown;
+}
+
+export interface CiRunPayload {
+  run_id?: string;
+  status: string;
+  params?: { radius_m: number; top_n: number };
+  fetched_params?: Record<string, any>;
+  fetched_radius_m?: number | null;
+  fetched_top_n?: number | null;
+  fetched_at?: string | null;
+  source?: string | null;
+  stale?: boolean;
+  stale_reason?: string | null;
+  needs_refresh?: boolean;
+  stages?: Record<string, string>;
+  analysis_source?: "ai" | "heuristic" | null;
+  error_code?: string | null;
+  message?: string | null;
+  data: CiCompetitor[];
+  full: Record<string, any>;
+}
+
 export interface Lead {
   id: string;
   business_unit_id: string;
@@ -713,6 +758,29 @@ export const api = {
       request<any>(`/business-units/${buId}/competitors/refresh`, {
         method: "POST",
         body: JSON.stringify(body),
+      }),
+    getCiReadiness: (buId: string) =>
+      request<CiReadiness>(`/business-units/${buId}/ci/readiness`),
+    getCiLatest: (buId: string, params: { radius_m: number; top_n: number }) => {
+      const q = new URLSearchParams({
+        radius_m: String(params.radius_m),
+        top_n: String(params.top_n),
+      });
+      return request<CiRunPayload>(`/business-units/${buId}/ci/latest?${q.toString()}`);
+    },
+    createCiRun: (
+      buId: string,
+      body: { radius_m: number; top_n: number; search_query?: string }
+    ) =>
+      request<{ run_id: string; status: string; params: Record<string, any> }>(
+        `/business-units/${buId}/ci/runs`,
+        { method: "POST", body: JSON.stringify(body) }
+      ),
+    getCiRun: (buId: string, runId: string) =>
+      request<CiRunPayload>(`/business-units/${buId}/ci/runs/${runId}`),
+    reanalyzeCi: (buId: string) =>
+      request<CiRunPayload>(`/business-units/${buId}/ci/reanalyze`, {
+        method: "POST",
       }),
     getPipeline: (orgId: string, buId: string) =>
       request<any>(`/organizations/${orgId}/business-units/${buId}/pipeline`),
