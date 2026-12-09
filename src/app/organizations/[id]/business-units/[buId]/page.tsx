@@ -185,7 +185,10 @@ function EditProfileModal({
   const [websiteUrl, setWebsiteUrl] = useState(bu.website_url ?? bu.primary_url ?? "");
   const [city, setCity] = useState(bu.city ?? "");
   const [industry, setIndustry] = useState(bu.industry ?? "");
-  const [googleCategory, setGoogleCategory] = useState((bu as any).google_category ?? "");  const [phone, setPhone] = useState(bu.phone ?? "");
+  const [googleCategory, setGoogleCategory] = useState((bu as any).google_category ?? "");
+  const [phone, setPhone] = useState(bu.phone ?? "");
+  const [latitude, setLatitude] = useState(bu.latitude != null ? String(bu.latitude) : "");
+  const [longitude, setLongitude] = useState(bu.longitude != null ? String(bu.longitude) : "");
   const [gscSite, setGscSite] = useState(bu.google_search_console_site ?? "");
   const [placeId, setPlaceId] = useState(bu.google_business_place_id ?? "");
   const [googleMapUrl, setGoogleMapUrl] = useState(bu.google_business_map_url ?? "");
@@ -203,6 +206,27 @@ function EditProfileModal({
       return;
     }
 
+    const latRaw = latitude.trim();
+    const lngRaw = longitude.trim();
+    let latNum: number | null = null;
+    let lngNum: number | null = null;
+    if (latRaw || lngRaw) {
+      if (!latRaw || !lngRaw) {
+        setError("Enter both latitude and longitude, or leave both blank.");
+        return;
+      }
+      latNum = Number(latRaw);
+      lngNum = Number(lngRaw);
+      if (!Number.isFinite(latNum) || latNum < -90 || latNum > 90) {
+        setError("Latitude must be a number between -90 and 90.");
+        return;
+      }
+      if (!Number.isFinite(lngNum) || lngNum < -180 || lngNum > 180) {
+        setError("Longitude must be a number between -180 and 180.");
+        return;
+      }
+    }
+
     setLoading(true);
     setError("");
     try {
@@ -212,7 +236,10 @@ function EditProfileModal({
         website_url: websiteUrl.trim() || null,
         city: city.trim() || null,
         industry: industry.trim() || null,
-        google_category: googleCategory.trim() || null,        phone: phone.trim() || null,
+        google_category: googleCategory.trim() || null,
+        phone: phone.trim() || null,
+        latitude: latNum,
+        longitude: lngNum,
         google_business_place_id: placeId.trim() || null,
         google_business_map_url: googleMapUrl.trim() || null,
         google_search_console_site: gscSite.trim() || null,
@@ -389,6 +416,43 @@ function EditProfileModal({
                 </a>
               </p>
             </div>
+          </div>
+
+          <div>
+            <label className="form-label">
+              Coordinates (latitude / longitude) <span style={{ color: "#f43f5e" }}>*</span>
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <input
+                className="form-input font-mono"
+                value={latitude}
+                onChange={(e) => setLatitude(e.target.value)}
+                placeholder="-5.7228729"
+                inputMode="decimal"
+                aria-label="Latitude"
+              />
+              <input
+                className="form-input font-mono"
+                value={longitude}
+                onChange={(e) => setLongitude(e.target.value)}
+                placeholder="39.3042925"
+                inputMode="decimal"
+                aria-label="Longitude"
+              />
+            </div>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
+              Anchors the local radius search. Paste from a Google Maps URL (<code>@lat,lng</code> or <code>!3d…!4d…</code>) or enter manually. Latitude −90..90, longitude −180..180.
+            </p>
+            {(latitude.trim() || longitude.trim()) && (
+              <p className="text-xs mt-1 font-mono" style={{ color: "var(--accent-blue)" }}>
+                Anchor: {latitude.trim() || "—"}, {longitude.trim() || "—"}
+              </p>
+            )}
+            {bu.latitude != null && bu.longitude != null && !isTrustedCoordinateSource(bu) && (
+              <p className="text-xs mt-1" style={{ color: "#f59e0b" }}>
+                Current coordinates are provisional ({coordinateSource(bu)}) — confirm or replace them before running CI.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1360,6 +1424,18 @@ function parseFootprintScores(bu: BusinessUnit | null): {
   };
 }
 
+const TRUSTED_COORDINATE_SOURCES = ["gbp", "map_url", "manual"];
+
+function coordinateSource(bu: BusinessUnit | null): string {
+  const meta = (bu as any)?.metadata;
+  if (!meta || typeof meta !== "object") return "unknown";
+  return String(meta.coordinate_source || "unknown");
+}
+
+function isTrustedCoordinateSource(bu: BusinessUnit | null): boolean {
+  return TRUSTED_COORDINATE_SOURCES.includes(coordinateSource(bu));
+}
+
 function isGbpVerified(bu: BusinessUnit | null): boolean {
   if (!bu) return false;
   const m = bu.digital_footprint_metrics;
@@ -2269,6 +2345,22 @@ export default function BuCommandCenterPage() {
                       empty="Uses primary website"
                     />
                     <ProfileRow icon="location_city" label="Primary City" value={bu.city} empty="Not set" />
+                    <ProfileRow
+                      icon="my_location"
+                      label="Coordinates"
+                      value={
+                        bu.latitude != null && bu.longitude != null
+                          ? `${bu.latitude}, ${bu.longitude}`
+                          : null
+                      }
+                      mono
+                      empty="Not set — required for Competitive Intelligence"
+                    />
+                    {bu.latitude != null && bu.longitude != null && !isTrustedCoordinateSource(bu) && (
+                      <p className="text-xs px-1" style={{ color: "#f59e0b" }}>
+                        Coordinates are provisional ({coordinateSource(bu)}). Confirm them in Edit Profile.
+                      </p>
+                    )}
                     <ProfileRow icon="category" label="Industry / Category" value={bu.industry} empty="Not set" />
                     <ProfileRow icon="place" label="Google Places Category" value={(bu as any).google_category} empty="Not set" />
                     <ProfileRow icon="call" label="Business Phone" value={bu.phone} mono empty="Not set" />

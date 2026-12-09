@@ -260,6 +260,11 @@ export interface BusinessUnit {
   city?: string | null;
   industry?: string | null;
   google_category?: string | null;
+  primary_type?: string | null;
+  ci_keyword?: string | null;
+  country_code?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   phone?: string | null;
   created_at: string;
 }
