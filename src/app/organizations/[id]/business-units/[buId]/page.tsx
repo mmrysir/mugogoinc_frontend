@@ -1503,7 +1503,6 @@ export default function BuCommandCenterPage() {
   const [ciLoading, setCiLoading] = useState(false);
   const [ciError, setCiError] = useState<string | null>(null);
   const [ciRunning, setCiRunning] = useState(false);
-  const [ciReanalyzing, setCiReanalyzing] = useState(false);
   const [ciRunId, setCiRunId] = useState<string | null>(null);
 
   const handleDiscoverSocials = async () => {
@@ -1600,21 +1599,6 @@ export default function BuCommandCenterPage() {
     } finally {
       setCiRunning(false);
       setCiRunId(null);
-    }
-  };
-
-  const handleReanalyze = async () => {
-    if (!bu) return;
-    setCiReanalyzing(true);
-    setCiError(null);
-    try {
-      const payload = await api.businessUnits.reanalyzeCi(bu.id);
-      setCiData(payload);
-      setToast("Analysis re-run (no Google calls).");
-    } catch (err: unknown) {
-      setCiError(err instanceof Error ? err.message : "Re-analysis failed.");
-    } finally {
-      setCiReanalyzing(false);
     }
   };
 
@@ -2810,16 +2794,6 @@ export default function BuCommandCenterPage() {
                         {ciRunning && <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>}
                         {ciRunning ? "Refreshing…" : "Refresh from Google"}
                       </button>
-                      <button
-                        type="button"
-                        onClick={handleReanalyze}
-                        disabled={ciReanalyzing || !hasSnapshot}
-                        className="btn btn-ghost flex items-center gap-2"
-                        title={hasSnapshot ? "Re-run AI analysis on the stored snapshot (no Google calls)" : "Refresh from Google first"}
-                      >
-                        {ciReanalyzing && <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>}
-                        {ciReanalyzing ? "Re-running…" : "Re-run analysis"}
-                      </button>
                     </div>
                     <p className="text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>
                       Changing radius or Top N re-reads the cached snapshot instantly — no Google calls.
@@ -3020,7 +2994,7 @@ export default function BuCommandCenterPage() {
                             {(advantages || []).map((p: string, i: number) => (
                               <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(34,197,94,0.12)", color: "#22c55e" }}>{p}</span>
                             ))}
-                            {(advantages || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No analysis yet. Click &quot;Re-run analysis&quot;.</p>}
+                            {(advantages || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No analysis yet. Refresh from Google to generate it.</p>}
                           </div>
                         </div>
                         <div className="card animate-fade-in">
@@ -3029,7 +3003,7 @@ export default function BuCommandCenterPage() {
                             {(vulnerabilities || []).map((p: string, i: number) => (
                               <span key={i} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(244,63,94,0.12)", color: "#f43f5e" }}>{p}</span>
                             ))}
-                            {(vulnerabilities || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No analysis yet. Click &quot;Re-run analysis&quot;.</p>}
+                            {(vulnerabilities || []).length === 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>No analysis yet. Refresh from Google to generate it.</p>}
                           </div>
                         </div>
                       </div>

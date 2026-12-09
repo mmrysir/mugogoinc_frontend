@@ -778,10 +778,6 @@ export const api = {
       ),
     getCiRun: (buId: string, runId: string) =>
       request<CiRunPayload>(`/business-units/${buId}/ci/runs/${runId}`),
-    reanalyzeCi: (buId: string) =>
-      request<CiRunPayload>(`/business-units/${buId}/ci/reanalyze`, {
-        method: "POST",
-      }),
     getPipeline: (orgId: string, buId: string) =>
       request<any>(`/organizations/${orgId}/business-units/${buId}/pipeline`),
     updateMilestone: (orgId: string, buId: string, key: string, body: { status: string; detail?: string }) =>
