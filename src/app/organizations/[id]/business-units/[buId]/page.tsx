@@ -176,11 +176,17 @@ function EditProfileModal({
   orgId,
   onClose,
   onSaved,
+  ciClientRating = null,
+  ciClientRatingSource = null,
+  ciClientReviewCount = null,
 }: {
   bu: BusinessUnit;
   orgId: string;
   onClose: () => void;
   onSaved: (updated: BusinessUnit) => void;
+  ciClientRating?: number | null;
+  ciClientRatingSource?: string | null;
+  ciClientReviewCount?: number | null;
 }) {
   const [name, setName] = useState(bu.name);
   const [primaryUrl, setPrimaryUrl] = useState(bu.primary_url ?? "");
@@ -191,6 +197,8 @@ function EditProfileModal({
   const [phone, setPhone] = useState(bu.phone ?? "");
   const [latitude, setLatitude] = useState(bu.latitude != null ? String(bu.latitude) : "");
   const [longitude, setLongitude] = useState(bu.longitude != null ? String(bu.longitude) : "");
+  const [coordsEdited, setCoordsEdited] = useState(false);
+  const [confirmCoords, setConfirmCoords] = useState(false);
   const [gscSite, setGscSite] = useState(bu.google_search_console_site ?? "");
   const [placeId, setPlaceId] = useState(bu.google_business_place_id ?? "");
   const [googleMapUrl, setGoogleMapUrl] = useState(bu.google_business_map_url ?? "");
@@ -232,7 +240,7 @@ function EditProfileModal({
     setLoading(true);
     setError("");
     try {
-      const updated = await api.businessUnits.updateOrgProfile(orgId, bu.id, {
+      const payload: Partial<BusinessUnit> & { confirm_coordinates?: boolean } = {
         name: name.trim(),
         primary_url: primaryUrl.trim() || null,
         website_url: websiteUrl.trim() || null,
@@ -240,8 +248,6 @@ function EditProfileModal({
         industry: industry.trim() || null,
         google_category: googleCategory.trim() || null,
         phone: phone.trim() || null,
-        latitude: latNum,
-        longitude: lngNum,
         google_business_place_id: placeId.trim() || null,
         google_business_map_url: googleMapUrl.trim() || null,
         google_search_console_site: gscSite.trim() || null,
@@ -249,7 +255,17 @@ function EditProfileModal({
         owner_whatsapp_number: waNumber.trim(),
         owner_email: ownerEmail.trim(),
         social_media_links: serializeSocialLinks(socialLinks),
-      });
+      };
+      // Only send coordinates when the user actually edited them. Re-sending
+      // the pre-filled provisional values would look like a confirmation.
+      if (coordsEdited) {
+        payload.latitude = latNum;
+        payload.longitude = lngNum;
+      }
+      if (confirmCoords) {
+        payload.confirm_coordinates = true;
+      }
+      const updated = await api.businessUnits.updateOrgProfile(orgId, bu.id, payload);
       onSaved(updated);
       onClose();
     } catch (err: unknown) {
@@ -420,6 +436,41 @@ function EditProfileModal({
             </div>
           </div>
 
+          <div
+            className="rounded-xl p-3 text-xs"
+            style={{ background: "var(--bg-elevated)", color: "var(--text-muted)" }}
+          >
+            <p className="font-semibold mb-1" style={{ color: "var(--text-secondary)" }}>
+              Google listing
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <span>
+                Place ID:{" "}
+                <span className="font-mono" style={{ color: "var(--text-primary)" }}>
+                  {bu.google_business_place_id || "not linked"}
+                </span>
+              </span>
+              <span>
+                Rating source:{" "}
+                <span className="font-mono" style={{ color: "var(--text-primary)" }}>
+                  {ciClientRatingSource || (bu.google_business_rating != null ? "stored" : "missing")}
+                </span>
+              </span>
+              <span>
+                Rating:{" "}
+                <span style={{ color: "var(--text-primary)" }}>
+                  {ciClientRating != null ? `${ciClientRating}★` : "unavailable"}
+                </span>
+              </span>
+              <span>
+                Reviews:{" "}
+                <span style={{ color: "var(--text-primary)" }}>
+                  {ciClientReviewCount ?? bu.google_business_review_count ?? "—"}
+                </span>
+              </span>
+            </div>
+          </div>
+
           <div>
             <label className="form-label">
               Coordinates (latitude / longitude) <span style={{ color: "#f43f5e" }}>*</span>
@@ -428,7 +479,10 @@ function EditProfileModal({
               <input
                 className="form-input font-mono"
                 value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
+                onChange={(e) => {
+                  setLatitude(e.target.value);
+                  setCoordsEdited(true);
+                }}
                 placeholder="-5.7228729"
                 inputMode="decimal"
                 aria-label="Latitude"
@@ -436,7 +490,10 @@ function EditProfileModal({
               <input
                 className="form-input font-mono"
                 value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
+                onChange={(e) => {
+                  setLongitude(e.target.value);
+                  setCoordsEdited(true);
+                }}
                 placeholder="39.3042925"
                 inputMode="decimal"
                 aria-label="Longitude"
@@ -445,6 +502,23 @@ function EditProfileModal({
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
               Anchors the local radius search. Paste from a Google Maps URL (<code>@lat,lng</code> or <code>!3d…!4d…</code>) or enter manually. Latitude −90..90, longitude −180..180.
             </p>
+            <label
+              className="flex items-start gap-2 text-xs mt-2"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={confirmCoords}
+                onChange={(e) => setConfirmCoords(e.target.checked)}
+              />
+              <span>
+                I verified these coordinates on Google Maps
+                <span className="block text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  Required to promote the current provisional coordinates without changing them.
+                </span>
+              </span>
+            </label>
             {(latitude.trim() || longitude.trim()) && (
               <p className="text-xs mt-1 font-mono" style={{ color: "var(--accent-blue)" }}>
                 Anchor: {latitude.trim() || "—"}, {longitude.trim() || "—"}
@@ -452,7 +526,7 @@ function EditProfileModal({
             )}
             {bu.latitude != null && bu.longitude != null && !isTrustedCoordinateSource(bu) && (
               <p className="text-xs mt-1" style={{ color: "#f59e0b" }}>
-                Current coordinates are provisional ({coordinateSource(bu)}) — confirm or replace them before running CI.
+                Current coordinates are provisional ({coordinateSource(bu)}). Edit them or tick the verification box to confirm the anchor.
               </p>
             )}
           </div>
@@ -2699,8 +2773,19 @@ export default function BuCommandCenterPage() {
               const sem = full.semantic_intelligence || {};
               const pillar = full.pillar_summary || {};
               const pillarGrade = full.pillar_grade ?? pillar?.grade ?? "—";
-              const clientRating = full.client_rating ?? bu.google_business_rating ?? "—";
+              const clientRatingValue =
+                typeof full.client_rating === "number" ? full.client_rating : null;
+              const ratingSource =
+                full.client_rating_source ||
+                (clientRatingValue != null ? "stored" : "missing");
               const marketAvgRating = full.market_avg_rating ?? null;
+              const marketRatedCount =
+                typeof full.market_rated_count === "number"
+                  ? full.market_rated_count
+                  : null;
+              const placeIdMissing = (ciReadiness?.warnings || []).includes(
+                "place_id_missing"
+              );
               const sentimentDelta = full.sentiment_delta ?? sem?.sentiment_delta ?? null;
               const advantages = full.competitor_advantages || sem?.competitor_advantages || [];
               const vulnerabilities = full.market_vulnerabilities || sem?.competitor_vulnerabilities || [];
@@ -2754,11 +2839,26 @@ export default function BuCommandCenterPage() {
                       </button>
                     </div>
                   )}
-                  {!notReady && ciReadiness?.warnings?.length ? (
+                  {!notReady && (ciReadiness?.warnings || []).filter((w) => w !== "place_id_missing").length ? (
                     <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                      <strong>Heads up:</strong> {ciReadiness.warnings.join(", ")}.
+                      <strong>Heads up:</strong>{" "}
+                      {(ciReadiness?.warnings || []).filter((w) => w !== "place_id_missing").join(", ")}.
                     </div>
                   ) : null}
+                  {placeIdMissing && (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 flex items-center justify-between">
+                      <span>
+                        <strong>Google listing not linked.</strong> Add your Place ID
+                        or connect GBP so CI can benchmark your own rating.
+                      </span>
+                      <button
+                        onClick={() => setShowEditModal(true)}
+                        className="ml-4 rounded bg-amber-600 px-3 py-1.5 text-white text-xs font-medium hover:bg-amber-700"
+                      >
+                        Link your Google listing
+                      </button>
+                    </div>
+                  )}
 
                   {/* ── Scope controls (zero Google calls) ───────────────── */}
                   <div className="card animate-fade-in">
@@ -2886,20 +2986,51 @@ export default function BuCommandCenterPage() {
                       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
                           <p className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>{pillarGrade}</p>
-                          <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Pillar Grade ({pillar?.score ?? 0}/100)</p>
+                          <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>
+                            Pillar Grade ({pillar?.score != null ? `${pillar.score}/100` : "not rated"})
+                          </p>
                           {pillar?.market_rank != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>#{pillar.market_rank} of {pillar.total_evaluated}</p>}
                         </div>
                         <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
-                          <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{clientRating}★</p>
-                          <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Your Rating</p>
-                          {marketAvgRating != null && <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Market avg {marketAvgRating}★</p>}
+                          {clientRatingValue != null ? (
+                            <>
+                              <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{clientRatingValue.toFixed(1)}★</p>
+                              <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Your Rating</p>
+                              <span
+                                className="inline-block mt-1 text-[9px] font-semibold px-2 py-0.5 rounded-full"
+                                style={{
+                                  background: ratingSource === "live" ? "rgba(59,130,246,0.12)" : "rgba(107,114,128,0.12)",
+                                  color: ratingSource === "live" ? "#3b82f6" : "var(--text-muted)",
+                                }}
+                              >
+                                source: {ratingSource}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-sm font-bold" style={{ color: "var(--text-muted)" }}>Rating unavailable</p>
+                              <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Your Rating</p>
+                              <span className="inline-block mt-1 text-[9px] font-semibold px-2 py-0.5 rounded-full" style={{ background: "rgba(244,63,94,0.12)", color: "#f43f5e" }}>
+                                source: missing
+                              </span>
+                            </>
+                          )}
+                          <p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>
+                            {marketAvgRating != null
+                              ? `Market avg ${marketAvgRating}★${marketRatedCount != null ? ` (${marketRatedCount} rated)` : ""}`
+                              : "No rated rivals"}
+                          </p>
                         </div>
                         <div className="p-3 rounded-lg border text-center" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
                           <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
                             {sentimentDelta != null ? ((sentimentDelta >= 0 ? "+" : "") + Number(sentimentDelta).toFixed(2)) : "—"}
                           </p>
                           <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>Sentiment Delta</p>
-                          <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Client {clientRating} vs Market {marketAvgRating ?? "—"}</p>
+                          <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                            {sentimentDelta != null
+                              ? `Client ${clientRatingValue} vs Market ${marketAvgRating}`
+                              : "Needs a client rating"}
+                          </p>
                         </div>
                         <button
                           type="button"
@@ -2914,6 +3045,29 @@ export default function BuCommandCenterPage() {
                           <p className="text-[9px]" style={{ color: "var(--accent-blue)" }}>Click to manage →</p>
                         </button>
                       </div>
+
+                      {clientRatingValue == null && (
+                        <div
+                          className="card animate-fade-in flex items-start justify-between gap-3"
+                          style={{ borderColor: "rgba(245,158,11,0.35)", background: "rgba(245,158,11,0.06)" }}
+                        >
+                          <div className="flex items-start gap-2">
+                            <span className="material-symbols-outlined text-base mt-0.5" style={{ color: "#f59e0b" }}>star_half</span>
+                            <div>
+                              <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>Your rating is unavailable</p>
+                              <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
+                                CI can benchmark your rivals, but without a linked Google listing it cannot place your rating, rank, delta or pillar grade. Link your Place ID or connect GBP to unlock them.
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setShowEditModal(true)}
+                            className="shrink-0 rounded bg-amber-600 px-3 py-1.5 text-white text-xs font-medium hover:bg-amber-700"
+                          >
+                            Link your Google listing
+                          </button>
+                        </div>
+                      )}
 
                       {pitchBullets.length > 0 && (
                         <div className="card animate-fade-in" style={{ borderColor: "rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.06)" }}>
@@ -2964,7 +3118,18 @@ export default function BuCommandCenterPage() {
                                     <td className="font-mono text-xs">{m.client_value}</td>
                                     <td className="font-mono text-xs">{m.market_benchmark}</td>
                                     <td className="text-xs">
-                                      <span style={{ color: m.status === "leading" ? "#22c55e" : "#f43f5e" }}>{m.status}</span>
+                                      <span
+                                        style={{
+                                          color:
+                                            m.status === "leading"
+                                              ? "#22c55e"
+                                              : m.status === "unrated"
+                                                ? "var(--text-muted)"
+                                                : "#f43f5e",
+                                        }}
+                                      >
+                                        {m.status}
+                                      </span>
                                     </td>
                                     <td className="text-xs">{m.pitch_wedge}</td>
                                   </tr>
@@ -3156,6 +3321,16 @@ export default function BuCommandCenterPage() {
           <EditProfileModal
             bu={bu}
             orgId={orgId}
+            ciClientRating={((ciData?.full || {}) as any).client_rating ?? null}
+            ciClientRatingSource={
+              ((ciData?.full || {}) as any).client_rating_source ??
+              (bu.google_business_rating != null ? "stored" : "missing")
+            }
+            ciClientReviewCount={
+              ((ciData?.full || {}) as any).client_review_count ??
+              bu.google_business_review_count ??
+              null
+            }
             onClose={() => setShowEditModal(false)}
             onSaved={(updated) => {
               setBu(updated);

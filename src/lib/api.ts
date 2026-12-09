@@ -310,6 +310,13 @@ export interface CiRunPayload {
   analysis_source?: "ai" | "heuristic" | null;
   error_code?: string | null;
   message?: string | null;
+  client_rating?: number | null;
+  client_rating_source?: "live" | "stored" | "missing" | null;
+  client_review_count?: number | null;
+  market_avg_rating?: number | null;
+  market_rated_count?: number | null;
+  sentiment_delta?: number | null;
+  pillar_grade?: number | null;
   data: CiCompetitor[];
   full: Record<string, any>;
 }
@@ -666,7 +673,7 @@ export const api = {
         body: JSON.stringify(body),
       }),
     /** Unified tenant-scoped profile save used by the Edit Business Profile modal. */
-    updateOrgProfile: (orgId: string, buId: string, body: Partial<BusinessUnit>) =>
+    updateOrgProfile: (orgId: string, buId: string, body: Partial<BusinessUnit> & { confirm_coordinates?: boolean }) =>
       request<BusinessUnit>(`/organizations/${orgId}/business-units/${buId}`, {
         method: "PATCH",
         body: JSON.stringify(body),
