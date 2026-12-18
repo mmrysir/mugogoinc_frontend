@@ -22,6 +22,7 @@ import { SearchableMultiSelect } from "@/components/ui/SearchableMultiSelect";
 import { REGION_PRESETS, AVAILABLE_LOCATIONS, AVAILABLE_LANGUAGES } from "@/constants/regions";
 import BrandIntelligenceCard from "@/components/BrandIntelligenceCard";
 import GscMetricsCard from "@/components/GscMetricsCard";
+import SeoConsole from "@/components/SeoConsole";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -1559,7 +1560,7 @@ export default function BuCommandCenterPage() {
   const [socialSuccessMessage, setSocialSuccessMessage] = useState("");
   const [syncingGbp, setSyncingGbp] = useState(false);
   const [syncingGsc, setSyncingGsc] = useState(false);
-  const [activeTab, setActiveTab] = useState<"audit" | "leads" | "keywords" | "settings" | "competitors" | "pipeline">("audit");
+  const [activeTab, setActiveTab] = useState<"audit" | "leads" | "keywords" | "settings" | "competitors" | "pipeline" | "seo-console">("audit");
   const [latestAudit, setLatestAudit] = useState<
     Awaited<ReturnType<typeof api.businessUnitAudit.get>> | null
   >(null);
@@ -2049,10 +2050,11 @@ export default function BuCommandCenterPage() {
                 { id: "settings", label: "Digital Footprint & Settings", icon: "settings" },
                 { id: "competitors", label: "Competitive Intelligence", icon: "groups" },
                 { id: "pipeline", label: "Digital Pipeline", icon: "track_changes" },
+                { id: "seo-console", label: "SEO Console", icon: "checklist" },
               ].map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as "audit" | "leads" | "keywords" | "settings" | "competitors" | "pipeline")}
+                  onClick={() => setActiveTab(tab.id as "audit" | "leads" | "keywords" | "settings" | "competitors" | "pipeline" | "seo-console")}
                   className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-all"
                   style={{
                     color: activeTab === tab.id ? "var(--accent-blue)" : "var(--text-muted)",
@@ -3310,9 +3312,7 @@ export default function BuCommandCenterPage() {
               </div>
             )}
 
-
-
-
+            {activeTab === "seo-console" && <SeoConsole buId={buId} />}
           </>
         )}
 

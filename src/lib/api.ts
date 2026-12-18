@@ -477,6 +477,84 @@ export interface PublicBlogFeedResponse {
   posts: PublicBlogPost[];
 }
 
+// ── SEO Console & Playbook ────────────────────────────────────────────────────
+
+export type SeoRunStatus = "Healthy" | "Needs Review" | "Action Required";
+
+export interface SeoPlaybookItem {
+  id: string;
+  pillar_id: string;
+  label: string;
+  agent_instruction: string;
+  client_recommendation_template: string;
+  weight: number;
+  sort_order: number;
+}
+
+export interface SeoPlaybookPillar {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  why_it_matters: string;
+  sop_markdown: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  items: SeoPlaybookItem[];
+}
+
+export interface SeoChecklistRun {
+  id: string | null;
+  business_unit_id: string;
+  pillar_id: string;
+  cycle_label: string;
+  score: number;
+  status: SeoRunStatus;
+  checked_item_ids: string[];
+  notes: Record<string, string>;
+  completed_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface SeoPillarRun {
+  pillar: SeoPlaybookPillar;
+  run: SeoChecklistRun;
+}
+
+export interface SeoRunsResponse {
+  cycle: string;
+  pillars: SeoPillarRun[];
+}
+
+export interface SeoRecommendation {
+  business_unit_id: string;
+  pillar_id: string;
+  cycle_label: string;
+  score: number;
+  status: SeoRunStatus;
+  recommendation: string;
+}
+
+export interface SeoPlaybookPillarInput {
+  id?: string;
+  slug: string;
+  title: string;
+  summary: string;
+  why_it_matters: string;
+  sop_markdown: string;
+  is_active?: boolean;
+  items: Array<{
+    id?: string;
+    label: string;
+    agent_instruction: string;
+    client_recommendation_template: string;
+    weight: number;
+    sort_order: number;
+  }>;
+}
+
 export const api = {
   blog: {
     listPublic: (page = 1, limit = 10, orgId?: string, buId?: string) => {
@@ -985,6 +1063,47 @@ export const api = {
       request<{ status: string; business_unit_id: string; message: string }>(
         `/business-units/${buId}/gsc/disconnect`,
         { method: "DELETE" }
+      ),
+  },
+
+  seoConsole: {
+    /** Active master playbook pillars with nested items sorted by sort_order. */
+    listPillars: () => request<SeoPlaybookPillar[]>("/seo-console/pillars"),
+    /** Create or update a pillar + its items (Super Admin only). */
+    savePillar: (body: SeoPlaybookPillarInput) =>
+      request<SeoPlaybookPillar>("/seo-console/pillars", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    /** Edit pillar metadata or toggle is_active (Super Admin only). */
+    patchPillar: (
+      pillarId: string,
+      body: Partial<Pick<SeoPlaybookPillar, "slug" | "title" | "summary" | "why_it_matters" | "sop_markdown" | "is_active">>
+    ) =>
+      request<SeoPlaybookPillar>(`/seo-console/pillars/${pillarId}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    /** Active pillars paired with this BU's run state for a cycle. */
+    getRuns: (buId: string, cycle: string) =>
+      request<SeoRunsResponse>(
+        `/business-units/${buId}/seo-console/runs?cycle=${encodeURIComponent(cycle)}`
+      ),
+    /** Save checklist state and notes for a BU/pillar/cycle (upsert). */
+    saveRun: (
+      buId: string,
+      pillarId: string,
+      cycle: string,
+      body: { checked_item_ids: string[]; notes: Record<string, string> }
+    ) =>
+      request<SeoChecklistRun>(
+        `/business-units/${buId}/seo-console/pillars/${pillarId}/runs/${encodeURIComponent(cycle)}`,
+        { method: "PUT", body: JSON.stringify(body) }
+      ),
+    /** Plain-text client summary for a BU/pillar/cycle. */
+    getRecommendation: (buId: string, pillarId: string, cycle: string) =>
+      request<SeoRecommendation>(
+        `/business-units/${buId}/seo-console/pillars/${pillarId}/recommendation?cycle=${encodeURIComponent(cycle)}`
       ),
   },
 };
