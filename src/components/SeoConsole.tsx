@@ -4,20 +4,138 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   api,
   SeoChecklistRun,
+  SeoPlaybookItem,
   SeoPlaybookPillar,
   SeoPillarRun,
+  SeoPriorityTier,
   SeoRunStatus,
+  SeoTrack,
 } from "@/lib/api";
 
 // ── Constants & helpers ───────────────────────────────────────────────────────
 
-const CYCLES = ["2026-Q3", "2026-Q4", "2027-Q1"];
+const CYCLES = ["2026-Q3", "2026-Q4", "2027-Q1", "2027-Q2"];
 const DEFAULT_CYCLE = "2026-Q4";
+// 4-week post-update rollout sequence: ship in Q4, verify in Q1.
+const ROLLOUT_SEQUENCE = ["2026-Q4", "2027-Q1"];
+
+type PillarFilter = "ALL" | SeoPriorityTier | "SEO" | "AEO";
+
+const PILLAR_FILTERS: Array<{ key: PillarFilter; label: string }> = [
+  { key: "ALL", label: "All" },
+  { key: "P0", label: "P0" },
+  { key: "P1", label: "P1" },
+  { key: "P2", label: "P2" },
+  { key: "P3", label: "P3" },
+  { key: "SEO", label: "SEO" },
+  { key: "AEO", label: "AEO" },
+];
 
 type Draft = {
   checked: string[];
   notes: Record<string, string>;
 };
+
+type Palette = {
+  color: string;
+  background: string;
+  border: string;
+};
+
+function tierStyle(tier: SeoPriorityTier | undefined): Palette {
+  switch (tier) {
+    case "P0":
+      return {
+        color: "#fb7185",
+        background: "rgba(251,113,133,0.12)",
+        border: "rgba(251,113,133,0.35)",
+      };
+    case "P1":
+      return {
+        color: "#fbbf24",
+        background: "rgba(251,191,36,0.12)",
+        border: "rgba(251,191,36,0.35)",
+      };
+    case "P2":
+      return {
+        color: "#a78bfa",
+        background: "rgba(167,139,250,0.12)",
+        border: "rgba(167,139,250,0.35)",
+      };
+    default:
+      return {
+        color: "#94a3b8",
+        background: "rgba(148,163,184,0.12)",
+        border: "rgba(148,163,184,0.35)",
+      };
+  }
+}
+
+function trackStyle(track: SeoTrack | undefined): Palette {
+  if (track === "SEO") {
+    return {
+      color: "#34d399",
+      background: "rgba(52,211,153,0.12)",
+      border: "rgba(52,211,153,0.3)",
+    };
+  }
+  if (track === "AEO") {
+    return {
+      color: "#c084fc",
+      background: "rgba(192,132,252,0.12)",
+      border: "rgba(192,132,252,0.3)",
+    };
+  }
+  return {
+    color: "#93c5fd",
+    background: "rgba(147,197,253,0.12)",
+    border: "rgba(147,197,253,0.3)",
+  };
+}
+
+function itemIsScored(item: SeoPlaybookItem): boolean {
+  return item.is_scored !== false;
+}
+
+function itemAvoidRules(item: SeoPlaybookItem): string[] {
+  return Array.isArray(item.avoid_rules) ? item.avoid_rules : [];
+}
+
+function isWatchlistPillar(pillar: SeoPlaybookPillar): boolean {
+  return (
+    pillar.priority_tier === "P3" ||
+    (pillar.items.length > 0 && pillar.items.every((item) => !itemIsScored(item)))
+  );
+}
+
+function matchesPillarFilter(
+  pillar: SeoPlaybookPillar,
+  filter: PillarFilter
+): boolean {
+  if (filter === "ALL") return true;
+  if (filter === "SEO") return pillar.track === "SEO" || pillar.track === "BOTH";
+  if (filter === "AEO") return pillar.track === "AEO" || pillar.track === "BOTH";
+  return pillar.priority_tier === filter;
+}
+
+function notePlaceholder(
+  pillar: SeoPlaybookPillar,
+  item: SeoPlaybookItem
+): string {
+  if (!itemIsScored(item)) {
+    return "e.g. Gate check evidence: QA capacity confirmed, entity profiles verified, definitions and owner recorded";
+  }
+  switch (pillar.priority_tier) {
+    case "P0":
+      return "e.g. NAP matched across GBP/site/directories; LocalBusiness JSON-LD validated; 301 targets and internal links updated";
+    case "P1":
+      return "e.g. 16-mo GSC positions 8–15 reviewed; 12 URLs pruned on 2026-12-18; 301 targets logged; 3-week GSC check 2027-01-08";
+    case "P2":
+      return "e.g. Self-contained answer blocks + semantic triples; sameAs profiles verified; listicle URLs logged";
+    default:
+      return "e.g. Evidence, URLs, dates, validation results and decisions for this item";
+  }
+}
 
 function statusForScore(score: number): SeoRunStatus {
   if (score >= 80) return "Healthy";
@@ -54,7 +172,8 @@ function statusStyle(status: SeoRunStatus): {
 function computeScore(pillar: SeoPlaybookPillar, checked: string[]): number {
   const checkedSet = new Set(checked);
   const total = pillar.items.reduce(
-    (sum, item) => (checkedSet.has(item.id) ? sum + item.weight : sum),
+    (sum, item) =>
+      checkedSet.has(item.id) && itemIsScored(item) ? sum + item.weight : sum,
     0
   );
   return Math.max(0, Math.min(100, total));
@@ -245,6 +364,7 @@ export default function SeoConsole({ buId }: { buId: string }) {
   const [pillars, setPillars] = useState<SeoPillarRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<PillarFilter>("ALL");
   const [selectedPillarId, setSelectedPillarId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [sopOpen, setSopOpen] = useState(false);
@@ -252,6 +372,12 @@ export default function SeoConsole({ buId }: { buId: string }) {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [copiedItemId, setCopiedItemId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const handleCycleChange = (nextCycle: string) => {
+    setCycle(nextCycle);
+    setNotice(null);
+    setSopOpen(false);
+  };
 
   const loadRuns = useCallback(async () => {
     setLoading(true);
@@ -286,12 +412,37 @@ export default function SeoConsole({ buId }: { buId: string }) {
     loadRuns();
   }, [loadRuns]);
 
+  const visibleEntries = useMemo(
+    () => pillars.filter(({ pillar }) => matchesPillarFilter(pillar, filter)),
+    [pillars, filter]
+  );
+
+  useEffect(() => {
+    if (visibleEntries.length === 0) return;
+    if (
+      !selectedPillarId ||
+      !visibleEntries.some((entry) => entry.pillar.id === selectedPillarId)
+    ) {
+      setSelectedPillarId(visibleEntries[0].pillar.id);
+    }
+  }, [visibleEntries, selectedPillarId]);
+
   const selectedEntry = useMemo(
-    () => pillars.find((entry) => entry.pillar.id === selectedPillarId) ?? null,
-    [pillars, selectedPillarId]
+    () =>
+      visibleEntries.find((entry) => entry.pillar.id === selectedPillarId) ??
+      null,
+    [visibleEntries, selectedPillarId]
   );
   const selectedPillar = selectedEntry?.pillar ?? null;
   const selectedRun = selectedEntry?.run ?? null;
+  const selectedWatchlist = selectedPillar
+    ? isWatchlistPillar(selectedPillar)
+    : false;
+  const selectedRunWarnings = selectedRun?.warnings ?? [];
+  const selectedGateWarnings = selectedRunWarnings.filter(
+    (warning) =>
+      warning.code === "p3_watchlist" || warning.code === "p3_gate"
+  );
   const selectedDraft = selectedPillar
     ? drafts[selectedPillar.id] ?? {
         checked: selectedRun?.checked_item_ids ?? [],
@@ -433,11 +584,12 @@ export default function SeoConsole({ buId }: { buId: string }) {
               className="text-lg font-bold"
               style={{ color: "var(--text-primary)" }}
             >
-              SEO Console
+              SEO &amp; AEO Console
             </h2>
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-              Human-in-the-loop playbook execution. Checklist state and evidence
-              notes are saved per Business Unit and cycle.
+              Human-in-the-loop playbook execution across P0–P3 tiers. Checklist
+              state, guardrails and evidence notes are saved per Business Unit
+              and cycle.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -449,11 +601,7 @@ export default function SeoConsole({ buId }: { buId: string }) {
             </label>
             <select
               value={cycle}
-              onChange={(e) => {
-                setCycle(e.target.value);
-                setNotice(null);
-                setSopOpen(false);
-              }}
+              onChange={(e) => handleCycleChange(e.target.value)}
               className="rounded-lg px-3 py-1.5 text-sm font-medium"
               style={{
                 background: "var(--bg-elevated)",
@@ -477,6 +625,51 @@ export default function SeoConsole({ buId }: { buId: string }) {
               </span>
             </div>
           </div>
+        </div>
+
+        {/* ── Quick cycle rollout helper (2026-Q4 → 2027-Q1) ─────────────── */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span
+            className="text-2xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Quick cycle switch
+          </span>
+          {ROLLOUT_SEQUENCE.map((option, index) => {
+            const active = cycle === option;
+            return (
+              <React.Fragment key={option}>
+                {index > 0 && (
+                  <span
+                    className="material-symbols-outlined text-sm"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    arrow_forward
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleCycleChange(option)}
+                  className="rounded-full px-2.5 py-0.5 text-2xs font-semibold transition-all"
+                  style={{
+                    background: active
+                      ? "rgba(59,130,246,0.18)"
+                      : "var(--bg-elevated)",
+                    color: active ? "#60a5fa" : "var(--text-muted)",
+                    border: active
+                      ? "1px solid rgba(59,130,246,0.45)"
+                      : "1px solid var(--border)",
+                  }}
+                >
+                  {option}
+                </button>
+              </React.Fragment>
+            );
+          })}
+          <span className="text-2xs" style={{ color: "var(--text-muted)" }}>
+            4-week post-update rollout: ship changes in {ROLLOUT_SEQUENCE[0]},
+            verify in {ROLLOUT_SEQUENCE[1]}.
+          </span>
         </div>
 
         {notice && (
@@ -509,104 +702,216 @@ export default function SeoConsole({ buId }: { buId: string }) {
         </div>
       ) : (
         <>
-          {/* ── Pillar Selector Cards ───────────────────────────────────── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {pillars.map(({ pillar, run }) => {
-              const draft = drafts[pillar.id] ?? {
-                checked: run.checked_item_ids || [],
-                notes: run.notes || {},
-              };
-              const score = computeScore(pillar, draft.checked);
-              const status = statusForScore(score);
-              const palette = statusStyle(status);
-              const isSelected = pillar.id === selectedPillarId;
-              const checkedCount = new Set(draft.checked).size;
+          {/* ── Filters: All / P0–P3 / SEO / AEO ─────────────────────────── */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="text-2xs font-semibold uppercase tracking-wider mr-1"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Filter
+            </span>
+            {PILLAR_FILTERS.map(({ key, label }) => {
+              const active = filter === key;
+              const count =
+                key === "ALL"
+                  ? pillars.length
+                  : pillars.filter(({ pillar }) =>
+                      matchesPillarFilter(pillar, key)
+                    ).length;
               return (
                 <button
-                  key={pillar.id}
+                  key={key}
                   type="button"
                   onClick={() => {
-                    setSelectedPillarId(pillar.id);
+                    setFilter(key);
                     setSopOpen(false);
                     setNotice(null);
                   }}
-                  className="text-left rounded-xl p-4 transition-all"
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-all"
                   style={{
-                    background: "var(--bg-card)",
-                    border: isSelected
-                      ? `2px solid ${palette.color}`
+                    background: active
+                      ? "rgba(59,130,246,0.18)"
+                      : "var(--bg-elevated)",
+                    color: active ? "#60a5fa" : "var(--text-muted)",
+                    border: active
+                      ? "1px solid rgba(59,130,246,0.45)"
                       : "1px solid var(--border)",
-                    boxShadow: isSelected
-                      ? "0 0 0 1px rgba(59,130,246,0.08)"
-                      : "none",
                   }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p
-                        className="text-sm font-bold truncate"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        {pillar.title}
-                      </p>
-                      <p
-                        className="text-xs mt-0.5"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {checkedCount}/{pillar.items.length} items completed
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div
-                        className="text-2xl font-bold font-mono leading-none"
-                        style={{ color: palette.color }}
-                      >
-                        {score}
-                        <span
-                          className="text-xs font-normal"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          /100
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 mt-3">
-                    <span
-                      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold"
-                      style={{
-                        color: palette.color,
-                        background: palette.background,
-                        border: `1px solid ${palette.border}`,
-                      }}
-                    >
-                      {status}
-                    </span>
-                    {pillar.id === selectedPillarId && (
-                      <span
-                        className="text-2xs font-semibold uppercase tracking-wider"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        Selected
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className="mt-3 h-1.5 rounded-full overflow-hidden"
-                    style={{ background: "var(--bg-elevated)" }}
-                  >
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${score}%`,
-                        background: palette.color,
-                      }}
-                    />
-                  </div>
+                  {label}
+                  <span className="text-2xs font-normal opacity-70">
+                    {count}
+                  </span>
                 </button>
               );
             })}
           </div>
+
+          {/* ── Pillar Selector Cards ───────────────────────────────────── */}
+          {visibleEntries.length === 0 ? (
+            <div
+              className="card text-center py-10 text-sm"
+              style={{ color: "var(--text-muted)" }}
+            >
+              No pillars match this filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {visibleEntries.map(({ pillar, run }) => {
+                const draft = drafts[pillar.id] ?? {
+                  checked: run.checked_item_ids || [],
+                  notes: run.notes || {},
+                };
+                const score = computeScore(pillar, draft.checked);
+                const status = statusForScore(score);
+                const palette = statusStyle(status);
+                const watchlist = isWatchlistPillar(pillar);
+                const tierPalette = tierStyle(pillar.priority_tier);
+                const trackPalette = trackStyle(pillar.track);
+                const accent = watchlist ? tierPalette : palette;
+                const isSelected = pillar.id === selectedPillarId;
+                const checkedCount = new Set(draft.checked).size;
+                const completion = pillar.items.length
+                  ? Math.round((checkedCount / pillar.items.length) * 100)
+                  : 0;
+                return (
+                  <button
+                    key={pillar.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPillarId(pillar.id);
+                      setSopOpen(false);
+                      setNotice(null);
+                    }}
+                    className="text-left rounded-xl p-4 transition-all"
+                    style={{
+                      background: "var(--bg-card)",
+                      border: isSelected
+                        ? `2px solid ${accent.color}`
+                        : "1px solid var(--border)",
+                      boxShadow: isSelected
+                        ? "0 0 0 1px rgba(59,130,246,0.08)"
+                        : "none",
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                          <span
+                            className="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-semibold font-mono"
+                            style={{
+                              color: tierPalette.color,
+                              background: tierPalette.background,
+                              border: `1px solid ${tierPalette.border}`,
+                            }}
+                          >
+                            {pillar.priority_tier}
+                          </span>
+                          <span
+                            className="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-semibold"
+                            style={{
+                              color: trackPalette.color,
+                              background: trackPalette.background,
+                              border: `1px solid ${trackPalette.border}`,
+                            }}
+                          >
+                            {pillar.track}
+                          </span>
+                        </div>
+                        <p
+                          className="text-sm font-bold truncate"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          {pillar.title}
+                        </p>
+                        <p
+                          className="text-xs mt-0.5"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {checkedCount}/{pillar.items.length}{" "}
+                          {watchlist
+                            ? "gate checks completed"
+                            : "items completed"}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        {watchlist ? (
+                          <span
+                            className="inline-flex flex-col items-center rounded-lg px-2 py-1 text-2xs font-semibold leading-tight"
+                            style={{
+                              color: tierPalette.color,
+                              background: tierPalette.background,
+                              border: `1px solid ${tierPalette.border}`,
+                            }}
+                          >
+                            Gate /<br />Warning Check
+                          </span>
+                        ) : (
+                          <div
+                            className="text-2xl font-bold font-mono leading-none"
+                            style={{ color: palette.color }}
+                          >
+                            {score}
+                            <span
+                              className="text-xs font-normal"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              /100
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-3">
+                      {watchlist ? (
+                        <span
+                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold"
+                          style={{
+                            color: tierPalette.color,
+                            background: tierPalette.background,
+                            border: `1px solid ${tierPalette.border}`,
+                          }}
+                        >
+                          Watchlist · not scored
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold"
+                          style={{
+                            color: palette.color,
+                            background: palette.background,
+                            border: `1px solid ${palette.border}`,
+                          }}
+                        >
+                          {status}
+                        </span>
+                      )}
+                      {pillar.id === selectedPillarId && (
+                        <span
+                          className="text-2xs font-semibold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className="mt-3 h-1.5 rounded-full overflow-hidden"
+                      style={{ background: "var(--bg-elevated)" }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${watchlist ? completion : score}%`,
+                          background: accent.color,
+                        }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* ── Selected Pillar Console ─────────────────────────────────── */}
           {selectedPillar && selectedDraft && (
@@ -622,21 +927,66 @@ export default function SeoConsole({ buId }: { buId: string }) {
                         {selectedPillar.title}
                       </h3>
                       <span
-                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold"
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold font-mono"
                         style={{
-                          color: statusStyle(selectedStatus).color,
-                          background: statusStyle(selectedStatus).background,
-                          border: `1px solid ${statusStyle(selectedStatus).border}`,
+                          color: tierStyle(selectedPillar.priority_tier).color,
+                          background:
+                            tierStyle(selectedPillar.priority_tier).background,
+                          border: `1px solid ${
+                            tierStyle(selectedPillar.priority_tier).border
+                          }`,
                         }}
                       >
-                        {selectedStatus}
+                        {selectedPillar.priority_tier}
                       </span>
                       <span
-                        className="text-sm font-mono font-bold"
-                        style={{ color: statusStyle(selectedStatus).color }}
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold"
+                        style={{
+                          color: trackStyle(selectedPillar.track).color,
+                          background: trackStyle(selectedPillar.track).background,
+                          border: `1px solid ${
+                            trackStyle(selectedPillar.track).border
+                          }`,
+                        }}
                       >
-                        {selectedScore}/100
+                        {selectedPillar.track}
                       </span>
+                      {selectedWatchlist ? (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-2xs font-semibold"
+                          style={{
+                            color: "#fbbf24",
+                            background: "rgba(251,191,36,0.12)",
+                            border: "1px solid rgba(251,191,36,0.35)",
+                          }}
+                        >
+                          <span className="material-symbols-outlined text-sm">
+                            shield
+                          </span>
+                          Gate / Warning Check · not scored
+                        </span>
+                      ) : (
+                        <>
+                          <span
+                            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold"
+                            style={{
+                              color: statusStyle(selectedStatus).color,
+                              background: statusStyle(selectedStatus).background,
+                              border: `1px solid ${
+                                statusStyle(selectedStatus).border
+                              }`,
+                            }}
+                          >
+                            {selectedStatus}
+                          </span>
+                          <span
+                            className="text-sm font-mono font-bold"
+                            style={{ color: statusStyle(selectedStatus).color }}
+                          >
+                            {selectedScore}/100
+                          </span>
+                        </>
+                      )}
                       {selectedDirty && (
                         <span
                           className="text-2xs font-semibold uppercase tracking-wider"
@@ -702,6 +1052,54 @@ export default function SeoConsole({ buId }: { buId: string }) {
                 </div>
               </div>
 
+              {selectedGateWarnings.length > 0 && (
+                <div
+                  className="rounded-xl border p-3 text-sm"
+                  style={{
+                    background: "rgba(251,191,36,0.07)",
+                    borderColor: "rgba(251,191,36,0.35)",
+                  }}
+                >
+                  <div className="flex items-start gap-2">
+                    <span
+                      className="material-symbols-outlined text-base mt-0.5"
+                      style={{ color: "#fbbf24" }}
+                    >
+                      warning
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className="text-xs font-bold uppercase tracking-wider"
+                        style={{ color: "#fbbf24" }}
+                      >
+                        Watchlist &amp; gate warnings
+                      </p>
+                      <ul className="mt-1.5 space-y-1">
+                        {selectedGateWarnings.map((warning, index) => (
+                          <li
+                            key={`${warning.code}-${
+                              warning.item_id ?? "pillar"
+                            }-${index}`}
+                            className="text-xs leading-relaxed"
+                            style={{ color: "#fcd34d" }}
+                          >
+                            {warning.item_label ? (
+                              <span
+                                className="font-semibold"
+                                style={{ color: "var(--text-primary)" }}
+                              >
+                                {warning.item_label}:{" "}
+                              </span>
+                            ) : null}
+                            {warning.message}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div
                 className={
                   sopOpen
@@ -735,6 +1133,8 @@ export default function SeoConsole({ buId }: { buId: string }) {
                   {selectedPillar.items.map((item) => {
                     const isChecked = selectedDraft.checked.includes(item.id);
                     const noteValue = selectedDraft.notes[item.id] || "";
+                    const scored = itemIsScored(item);
+                    const avoidRules = itemAvoidRules(item);
                     return (
                       <div
                         key={item.id}
@@ -775,16 +1175,32 @@ export default function SeoConsole({ buId }: { buId: string }) {
                               >
                                 {item.label}
                               </label>
-                              <span
-                                className="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-semibold font-mono"
-                                style={{
-                                  background: "rgba(59,130,246,0.12)",
-                                  color: "#60a5fa",
-                                  border: "1px solid rgba(59,130,246,0.3)",
-                                }}
-                              >
-                                {item.weight} pts
-                              </span>
+                              {scored ? (
+                                <span
+                                  className="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-semibold font-mono"
+                                  style={{
+                                    background: "rgba(59,130,246,0.12)",
+                                    color: "#60a5fa",
+                                    border: "1px solid rgba(59,130,246,0.3)",
+                                  }}
+                                >
+                                  {item.weight} pts
+                                </span>
+                              ) : (
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold"
+                                  style={{
+                                    background: "rgba(251,191,36,0.12)",
+                                    color: "#fbbf24",
+                                    border: "1px solid rgba(251,191,36,0.35)",
+                                  }}
+                                >
+                                  <span className="material-symbols-outlined text-xs">
+                                    shield
+                                  </span>
+                                  Gate / Warning Check
+                                </span>
+                              )}
                             </div>
 
                             <div className="mt-2">
@@ -801,6 +1217,49 @@ export default function SeoConsole({ buId }: { buId: string }) {
                                 {item.agent_instruction}
                               </p>
                             </div>
+
+                            {avoidRules.length > 0 && (
+                              <div
+                                className="mt-3 rounded-lg p-3"
+                                style={{
+                                  background: "rgba(251,191,36,0.07)",
+                                  border: "1px solid rgba(251,191,36,0.35)",
+                                  borderLeft: "3px solid #fb7185",
+                                }}
+                              >
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <span
+                                    className="material-symbols-outlined text-sm"
+                                    style={{ color: "#fbbf24" }}
+                                  >
+                                    warning
+                                  </span>
+                                  <p
+                                    className="text-2xs font-semibold uppercase tracking-wider"
+                                    style={{ color: "#fbbf24" }}
+                                  >
+                                    Guardrails — Cut / Avoid
+                                  </p>
+                                </div>
+                                <ul className="space-y-1">
+                                  {avoidRules.map((rule, index) => (
+                                    <li
+                                      key={`${item.id}-rule-${index}`}
+                                      className="flex items-start gap-1.5 text-xs leading-relaxed"
+                                      style={{ color: "#fcd34d" }}
+                                    >
+                                      <span
+                                        className="material-symbols-outlined text-xs mt-0.5 shrink-0"
+                                        style={{ color: "#fb7185" }}
+                                      >
+                                        block
+                                      </span>
+                                      <span>{rule}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
 
                             <div
                               className="mt-3 rounded-lg p-3"
@@ -864,7 +1323,9 @@ export default function SeoConsole({ buId }: { buId: string }) {
                                 className="block text-2xs font-semibold uppercase tracking-wider mb-1"
                                 style={{ color: "var(--text-muted)" }}
                               >
-                                Notes / evidence (URLs pruned, 301 targets, dates)
+                                {scored
+                                  ? "Notes / evidence (URLs, dates, positions, validation results)"
+                                  : "Gate evidence / decision notes (checks, owner, date)"}
                               </label>
                               <textarea
                                 id={`seo-note-${item.id}`}
@@ -877,7 +1338,7 @@ export default function SeoConsole({ buId }: { buId: string }) {
                                   )
                                 }
                                 rows={3}
-                                placeholder="e.g. 12 URLs pruned on 2026-12-18; 301 targets logged; GSC check scheduled for 2027-01-08"
+                                placeholder={notePlaceholder(selectedPillar, item)}
                                 className="w-full rounded-lg px-3 py-2 text-sm resize-y"
                                 style={{
                                   background: "var(--bg-elevated)",

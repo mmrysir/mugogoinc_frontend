@@ -480,6 +480,9 @@ export interface PublicBlogFeedResponse {
 // ── SEO Console & Playbook ────────────────────────────────────────────────────
 
 export type SeoRunStatus = "Healthy" | "Needs Review" | "Action Required";
+export type SeoPriorityTier = "P0" | "P1" | "P2" | "P3";
+export type SeoTrack = "SEO" | "AEO" | "BOTH";
+export type SeoWarningCode = "p3_watchlist" | "p3_gate" | "avoid_rule" | string;
 
 export interface SeoPlaybookItem {
   id: string;
@@ -489,6 +492,8 @@ export interface SeoPlaybookItem {
   client_recommendation_template: string;
   weight: number;
   sort_order: number;
+  avoid_rules: string[];
+  is_scored: boolean;
 }
 
 export interface SeoPlaybookPillar {
@@ -498,10 +503,19 @@ export interface SeoPlaybookPillar {
   summary: string;
   why_it_matters: string;
   sop_markdown: string;
+  priority_tier: SeoPriorityTier;
+  track: SeoTrack;
   is_active: boolean;
   created_at: string;
   updated_at: string;
   items: SeoPlaybookItem[];
+}
+
+export interface SeoRunWarning {
+  code: SeoWarningCode;
+  item_id: string | null;
+  item_label: string | null;
+  message: string;
 }
 
 export interface SeoChecklistRun {
@@ -513,6 +527,7 @@ export interface SeoChecklistRun {
   status: SeoRunStatus;
   checked_item_ids: string[];
   notes: Record<string, string>;
+  warnings: SeoRunWarning[];
   completed_by: string | null;
   created_at: string | null;
   updated_at: string | null;
@@ -544,6 +559,8 @@ export interface SeoPlaybookPillarInput {
   summary: string;
   why_it_matters: string;
   sop_markdown: string;
+  priority_tier?: SeoPriorityTier;
+  track?: SeoTrack;
   is_active?: boolean;
   items: Array<{
     id?: string;
@@ -552,6 +569,8 @@ export interface SeoPlaybookPillarInput {
     client_recommendation_template: string;
     weight: number;
     sort_order: number;
+    avoid_rules?: string[];
+    is_scored?: boolean;
   }>;
 }
 
@@ -1078,7 +1097,19 @@ export const api = {
     /** Edit pillar metadata or toggle is_active (Super Admin only). */
     patchPillar: (
       pillarId: string,
-      body: Partial<Pick<SeoPlaybookPillar, "slug" | "title" | "summary" | "why_it_matters" | "sop_markdown" | "is_active">>
+      body: Partial<
+        Pick<
+          SeoPlaybookPillar,
+          | "slug"
+          | "title"
+          | "summary"
+          | "why_it_matters"
+          | "sop_markdown"
+          | "priority_tier"
+          | "track"
+          | "is_active"
+        >
+      >
     ) =>
       request<SeoPlaybookPillar>(`/seo-console/pillars/${pillarId}`, {
         method: "PATCH",
