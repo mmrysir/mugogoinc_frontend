@@ -103,8 +103,8 @@ function AssignAgentCard({
         </div>
       )}
 
-      <div className="flex gap-3 items-end">
-        <div className="flex-1">
+      <div className="flex flex-wrap gap-3 items-end">
+        <div className="flex-1 min-w-[200px]">
           <label className="form-label text-xs">Reassign to Agent</label>
           <select
             className="form-select"
@@ -239,7 +239,7 @@ function BuModal({
               placeholder="owner@business.com" required />
           </div>
           {error && <p className="text-sm" style={{ color: "#fb7185" }}>{error}</p>}
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn btn-ghost flex-1">Cancel</button>
             <button type="submit" disabled={loading} className="btn btn-primary flex-1">
               {loading ? (bu ? "Saving…" : "Creating…") : bu ? "Save Changes" : "Create Business Unit"}
@@ -321,9 +321,9 @@ export default function OrgDetailPage() {
 
         {org && (
           <>
-            <div className="flex items-center justify-between mb-8 animate-fade-in">
-              <div>
-                <div className="flex items-center gap-3 mb-1">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-8 animate-fade-in">
+              <div className="min-w-0">
+                <div className="flex items-center flex-wrap gap-3 mb-1">
                   <h1 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
                     {org.name}
                   </h1>
@@ -393,8 +393,8 @@ export default function OrgDetailPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-slide-up">
                 {bus.map((bu) => (
                   <div key={bu.id} className="card">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
+                      <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+                        <div className="min-w-0">
                           <h3 className="font-bold mb-1" style={{ color: "var(--text-primary)" }}>{bu.name}</h3>
                           <RouteTypeBadge type={bu.route_type} />
                         </div>
@@ -440,9 +440,9 @@ export default function OrgDetailPage() {
                         <Icon name="smartphone" className="mr-1" />
                         <span className="font-mono">{bu.owner_whatsapp_number}</span>
                       </div>
-                      <div className="flex gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
-                        <Icon name="email" className="mr-1" />
-                        <span>{bu.owner_email}</span>
+                      <div className="flex items-start gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
+                        <Icon name="email" className="mr-1 flex-shrink-0" />
+                        <span className="min-w-0 break-all">{bu.owner_email}</span>
                       </div>
                       {bu.webhook_url && (
                         <div className="flex gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
@@ -450,7 +450,7 @@ export default function OrgDetailPage() {
                           <span className="truncate font-mono">{bu.webhook_url}</span>
                         </div>
                       )}
-                      <div className="flex items-center justify-between mt-2 pt-2 border-t" style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t" style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}>
                         <div className="flex gap-2 text-xs">
                           <span className="font-mono" title={bu.id}>{bu.id.slice(0, 16)}…</span>
                         </div>

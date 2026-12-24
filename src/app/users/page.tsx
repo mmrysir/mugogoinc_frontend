@@ -43,7 +43,7 @@ function UserModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
             {user ? "Edit User Role" : "New User"}
           </h2>
@@ -103,7 +103,7 @@ function UserModal({
           </div>
 
           {error && <p className="text-sm" style={{ color: "#fb7185" }}>{error}</p>}
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn btn-ghost flex-1">Cancel</button>
             <button type="submit" disabled={loading} className="btn btn-primary flex-1">
               {loading ? (user ? "Saving…" : "Creating…") : user ? "Update Role" : "Create User"}
@@ -270,8 +270,8 @@ export default function UsersPage() {
       <Sidebar />
       <main className="main-content">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8 animate-fade-in">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 animate-fade-in">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
               Team Management
             </h1>
@@ -322,8 +322,8 @@ export default function UsersPage() {
                 {pendingUsers.length}
               </span>
             </div>
-            <div style={{ padding: 0, overflow: "hidden", borderRadius: "0.5rem", border: "1px solid rgba(251,191,36,0.15)" }}>
-              <table className="data-table">
+            <div className="table-scroll" style={{ padding: 0, borderRadius: "0.5rem", border: "1px solid rgba(251,191,36,0.15)" }}>
+              <table className="data-table min-w-[600px]">
                 <thead>
                   <tr>
                     <th>Name</th>
@@ -343,7 +343,7 @@ export default function UsersPage() {
                       <td><span style={{ color: "var(--text-muted)" }}>{user.email}</span></td>
                       <td><span style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>—</span></td>
                       <td>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             className="btn btn-primary"
@@ -380,7 +380,8 @@ export default function UsersPage() {
               Active Team
             </h2>
           </div>
-          <table className="data-table">
+          <div className="table-scroll">
+          <table className="data-table min-w-[760px]">
             <thead>
               <tr>
                 <th>Name</th>
@@ -440,7 +441,7 @@ export default function UsersPage() {
                     )}
                   </td>
                   <td>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {currentUser.role === "SUPER_ADMIN" && (
                         <button
                           type="button"
@@ -491,6 +492,7 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {showModal && (

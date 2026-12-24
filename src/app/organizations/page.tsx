@@ -104,7 +104,7 @@ function OrgModal({
             </select>
           </div>
           {error && <p className="text-sm" style={{ color: "#fb7185" }}>{error}</p>}
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn btn-ghost flex-1">Cancel</button>
             <button type="submit" disabled={loading} className="btn btn-primary flex-1">
               {loading ? (org ? "Saving…" : "Creating…") : org ? "Save Changes" : "Create Organization"}
@@ -182,8 +182,8 @@ export default function OrganizationsPage() {
     <div className="app-shell">
       <Sidebar />
       <main className="main-content">
-        <div className="flex items-center justify-between mb-8 animate-fade-in">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 animate-fade-in">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
               Organizations
             </h1>
@@ -238,7 +238,8 @@ export default function OrganizationsPage() {
 
         {orgs.length > 0 && (
           <div className="card animate-slide-up" style={{ padding: 0, overflow: "hidden" }}>
-            <table className="data-table">
+            <div className="table-scroll">
+              <table className="data-table min-w-[680px]">
               <thead>
                 <tr>
                   <th>Name</th>
@@ -279,7 +280,7 @@ export default function OrganizationsPage() {
                       </span>
                     </td>
                     <td>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Link
                           href={`/organizations/${org.id}`}
                           className="btn btn-ghost"
@@ -321,6 +322,7 @@ export default function OrganizationsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 

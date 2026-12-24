@@ -58,12 +58,12 @@ export default function AuditReportView({
       </button>
 
       {/* Score by Area */}
-      <div className="rounded-2xl p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
+      <div className="rounded-2xl p-4 sm:p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
         <h3 className="font-bold mb-4" style={{ color: "var(--text-primary)" }}>Score by Area</h3>
         <div className="space-y-3">
           {pillars.map((p: any) => (
             <div key={p.name}>
-              <div className="flex items-center justify-between mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{p.name}</span>
                 <span className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
                   {p.score}/100 ({p.grade})
@@ -82,7 +82,7 @@ export default function AuditReportView({
 
       {/* What It Is Costing You — Priority Gaps */}
       {priorityGaps.length > 0 && (
-        <div className="rounded-2xl p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
+        <div className="rounded-2xl p-4 sm:p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
           <h3 className="font-bold mb-4" style={{ color: "var(--text-primary)" }}>
             What It Is Costing You — Priority Gaps
           </h3>
@@ -93,7 +93,7 @@ export default function AuditReportView({
                 className="rounded-xl p-4"
                 style={{ background: "var(--bg-elevated)", borderLeft: "4px solid var(--accent-amber)" }}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{a.title}</span>
                   <span
                     className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
@@ -114,7 +114,7 @@ export default function AuditReportView({
 
       {/* Google Maps & Competitor Benchmark */}
       {(gbp?.name || competitors.length > 0) && (
-        <div className="rounded-2xl p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
+        <div className="rounded-2xl p-4 sm:p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
           <h3 className="font-bold mb-4" style={{ color: "var(--text-primary)" }}>
             Google Maps &amp; Competitor Benchmark
           </h3>
@@ -146,7 +146,7 @@ export default function AuditReportView({
           </div>
           {competitors.length > 0 && (
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="w-full min-w-[520px] text-xs">
                 <thead>
                   <tr style={{ color: "var(--text-muted)" }}>
                     <th className="text-left py-2">Competitor</th>
@@ -176,13 +176,13 @@ export default function AuditReportView({
         {pillars.map((p: any) => (
           <div
             key={p.name}
-            className="rounded-2xl p-6 shadow-md-1"
+            className="rounded-2xl p-4 sm:p-6 shadow-md-1"
             style={{
               background: "var(--bg-card)",
               border: p.name === "AEO & AI Discoverability" ? "1px solid var(--border-accent)" : "1px solid transparent",
             }}
           >
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold" style={{ color: "var(--text-primary)" }}>
                 {p.name === "AEO & AI Discoverability" ? "7. " : ""}{p.name}
               </h3>
@@ -203,8 +203,8 @@ export default function AuditReportView({
             </div>
             <div className="space-y-2">
               {(p.checks || []).map((check: any, idx: number) => (
-                <div key={idx} className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
+                <div key={idx} className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex-1 min-w-[200px]">
                     <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
                       {check.title}
                     </div>
@@ -238,7 +238,7 @@ export default function AuditReportView({
 
       {/* 90-Day Action Plan */}
       {actionPlan.length > 0 && (
-        <div className="rounded-2xl p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
+        <div className="rounded-2xl p-4 sm:p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
           <h3 className="font-bold mb-4" style={{ color: "var(--text-primary)" }}>
             90-Day Prioritized Action Plan
           </h3>
@@ -252,7 +252,7 @@ export default function AuditReportView({
                   borderLeft: a.priority === "High Priority" ? "4px solid var(--accent-amber)" : "4px solid var(--accent-blue)",
                 }}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{a.title}</span>
                   <span
                     className="text-[10px] font-semibold px-2 py-0.5 rounded-full"

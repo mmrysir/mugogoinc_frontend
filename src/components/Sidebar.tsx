@@ -21,6 +21,27 @@ export default function Sidebar() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Close the mobile drawer whenever navigation changes
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  // Escape-to-close and body scroll lock while the mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     let active = true;
@@ -47,25 +68,70 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="sidebar">
-      {/* Logo */}
-      <div className="p-5 border-b" style={{ borderColor: "var(--border)" }}>
-        <div className="flex items-center gap-3">
+    <>
+      {/* Mobile Topbar */}
+      <header className="mobile-topbar">
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          aria-label="Open navigation menu"
+          aria-expanded={mobileOpen}
+          aria-controls="app-sidebar"
+          onClick={() => setMobileOpen(true)}
+        >
+          <span className="material-symbols-outlined text-xl leading-none">menu</span>
+        </button>
+        <Link href="/" className="mobile-topbar-brand" onClick={() => setMobileOpen(false)}>
           <img
             src="/mugologo_t.png"
             alt="Mugogo Inc. logo"
-            className="w-10 h-10 rounded-xl object-cover"
+            className="w-8 h-8 rounded-lg object-cover"
           />
-          <div>
-            <div className="font-bold text-sm" style={{ color: "var(--text-primary)" }}>
-              Mugogo Inc.
+          <span>Mugogo Engine</span>
+        </Link>
+      </header>
+
+      {mobileOpen && (
+        <div
+          className="sidebar-overlay"
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <aside
+        id="app-sidebar"
+        className={`sidebar${mobileOpen ? " open" : ""}`}
+        aria-label="Primary navigation"
+      >
+        {/* Logo */}
+        <div className="p-5 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/mugologo_t.png"
+                alt="Mugogo Inc. logo"
+                className="w-10 h-10 rounded-xl object-cover flex-shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="font-bold text-sm" style={{ color: "var(--text-primary)" }}>
+                  Mugogo Inc.
+                </div>
+                <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  Engine v1.0
+                </div>
+              </div>
             </div>
-            <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Engine v1.0
-            </div>
+            <button
+              type="button"
+              className="sidebar-close-btn"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileOpen(false)}
+            >
+              <span className="material-symbols-outlined text-base leading-none">close</span>
+            </button>
           </div>
         </div>
-      </div>
 
       {/* Nav */}
       <nav className="flex-1 p-3 space-y-1">
@@ -85,6 +151,7 @@ export default function Sidebar() {
               key={item.href}
               href={item.href}
               className={`nav-item${active ? " active" : ""}`}
+              onClick={() => setMobileOpen(false)}
             >
               <span className="material-symbols-outlined text-base leading-none">
                 {item.icon}
@@ -97,6 +164,7 @@ export default function Sidebar() {
           <Link
             href="/users"
             className={`nav-item${pathname.startsWith("/users") ? " active" : ""}`}
+            onClick={() => setMobileOpen(false)}
           >
             <span className="material-symbols-outlined text-base leading-none">
               group
@@ -171,8 +239,9 @@ export default function Sidebar() {
           </>
         )}
         <div>Agent Control Panel</div>
-        <div>Kenya & East Africa</div>
+        <div>Kenya &amp; East Africa</div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

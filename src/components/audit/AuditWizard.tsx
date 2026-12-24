@@ -83,7 +83,7 @@ export default function AuditWizard({
   return (
     <div className="w-full max-w-2xl mx-auto">
       {/* Header quick actions */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           {history.length > 0 && (
             <div className="relative group">
@@ -123,11 +123,11 @@ export default function AuditWizard({
       </div>
 
       {/* Step indicator */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between gap-1 mb-6">
         {STEPS.map((label, idx) => (
-          <div key={label} className="flex-1 flex items-center">
+          <div key={label} className="flex flex-1 items-center min-w-0">
             <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold"
+              className="w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-semibold"
               style={{
                 background: idx <= step ? "var(--accent-blue)" : "var(--bg-elevated)",
                 color: idx <= step ? "#fff" : "var(--text-secondary)",
@@ -136,14 +136,14 @@ export default function AuditWizard({
               {idx + 1}
             </div>
             <span
-              className="ml-2 text-xs font-medium"
+              className="ml-1.5 sm:ml-2 text-[10px] sm:text-xs font-medium whitespace-nowrap"
               style={{ color: idx <= step ? "var(--text-primary)" : "var(--text-muted)" }}
             >
               {label}
             </span>
             {idx < STEPS.length - 1 && (
               <div
-                className="h-0.5 flex-1 mx-3 rounded-full"
+                className="h-0.5 flex-1 mx-1.5 sm:mx-3 rounded-full"
                 style={{ background: idx < step ? "var(--accent-blue)" : "var(--bg-elevated)" }}
               />
             )}
@@ -153,7 +153,7 @@ export default function AuditWizard({
 
       {/* Step 1 — URL + Business Name + City */}
       {step === 0 && (
-        <div className="rounded-2xl p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
+        <div className="rounded-2xl p-4 sm:p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
           <h2 className="text-xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
             Scan your website
           </h2>
@@ -204,7 +204,7 @@ export default function AuditWizard({
 
       {/* Step 2 — Industry */}
       {step === 1 && (
-        <div className="rounded-2xl p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
+        <div className="rounded-2xl p-4 sm:p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
           <h2 className="text-xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
             What industry is your business?
           </h2>
@@ -234,7 +234,7 @@ export default function AuditWizard({
 
       {/* Step 3 — Contact (unlock results) */}
       {step === 2 && (
-        <div className="rounded-2xl p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
+        <div className="rounded-2xl p-4 sm:p-6 shadow-md-1" style={{ background: "var(--bg-card)" }}>
           <h2 className="text-xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
             Unlock your free audit report
           </h2>

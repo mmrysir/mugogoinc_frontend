@@ -87,8 +87,8 @@ export default function DashboardPage() {
       <Sidebar />
       <main className="main-content">
         {/* Header */}
-        <div className="mb-8 animate-fade-in flex items-end justify-between">
-          <div>
+        <div className="mb-8 animate-fade-in flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
             <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
               Dashboard
             </h1>
@@ -106,14 +106,14 @@ export default function DashboardPage() {
         {/* Free Audit Lead Magnet CTA */}
         <Link
           href="/audit"
-          className="card mb-6 animate-fade-in shadow-md-1 flex items-center justify-between gap-4 hover:shadow-md-2 transition-all"
+          className="card mb-6 animate-fade-in shadow-md-1 flex flex-wrap items-center justify-between gap-3 hover:shadow-md-2 transition-all"
           style={{ borderColor: "var(--border-accent)", background: "var(--bg-card)" }}
         >
-          <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-2xl" style={{ color: "var(--accent-blue)" }}>
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <span className="material-symbols-outlined text-2xl flex-shrink-0" style={{ color: "var(--accent-blue)" }}>
               fact_check
             </span>
-            <div>
+            <div className="min-w-0">
               <div className="font-bold text-sm" style={{ color: "var(--text-primary)" }}>
                 Free Website Marketing Audit
               </div>
@@ -122,7 +122,7 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-          <span className="text-xs font-semibold px-3 py-1 rounded-full text-white" style={{ background: "var(--accent-blue)" }}>
+          <span className="text-xs font-semibold px-3 py-1 rounded-full text-white whitespace-nowrap" style={{ background: "var(--accent-blue)" }}>
             Run Audit →
           </span>
         </Link>

@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3002",
+    "prebuild": "npm run check:mobile",
     "build": "next build",
     "start": "next start -p 3002",
+    "check:mobile": "node scripts/check-mobile-guardrails.mjs",
     "lint": "eslint"
   },
   "dependencies": {

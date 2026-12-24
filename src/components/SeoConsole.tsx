@@ -862,7 +862,7 @@ export default function SeoConsole({ buId }: { buId: string }) {
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 mt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
                       {watchlist ? (
                         <span
                           className="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold"
@@ -1109,7 +1109,7 @@ export default function SeoConsole({ buId }: { buId: string }) {
               >
                 {sopOpen && (
                   <div className="card xl:col-span-1 xl:sticky xl:top-4">
-                    <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <h4
                         className="text-sm font-bold uppercase tracking-wider"
                         style={{ color: "var(--text-primary)" }}

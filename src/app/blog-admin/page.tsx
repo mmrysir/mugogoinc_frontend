@@ -85,10 +85,10 @@ export default function BlogAdminPage() {
       <main className="main-content">
         {/* Header */}
         <div className="mb-8 animate-fade-in">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <h1 className="text-2xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
-                Subdirectory Blog & Human Approval Workspace
+                Subdirectory Blog &amp; Human Approval Workspace
               </h1>
               <p style={{ color: "var(--text-muted)", fontSize: "0.875rem" }}>
                 Review AI content engine drafts, approve articles, and trigger Next.js on-demand revalidation.
@@ -108,8 +108,8 @@ export default function BlogAdminPage() {
         {/* Action Notifications */}
         {actionSuccess && (
           <div className="card mb-6 animate-fade-in border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-            <div className="flex items-center justify-between text-sm">
-              <span className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="flex items-center gap-2 min-w-0">
                 <Icon name="check_circle" /> {actionSuccess}
               </span>
               <button onClick={() => setActionSuccess(null)} className="text-xs opacity-80 hover:opacity-100">
@@ -186,7 +186,7 @@ export default function BlogAdminPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <span className="text-xs text-amber-400 font-mono bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20">
                 Rule: Enforces Draft status (Requires Human Approval)
               </span>
@@ -203,9 +203,9 @@ export default function BlogAdminPage() {
 
         {/* Published & Active Posts Table */}
         <div className="card animate-slide-up">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="font-semibold text-sm" style={{ color: "var(--text-secondary)" }}>
-              PUBLISHED ARTICLES & REVALIDATION LOG
+              PUBLISHED ARTICLES &amp; REVALIDATION LOG
             </h2>
             <button
               onClick={fetchPosts}
@@ -223,7 +223,7 @@ export default function BlogAdminPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="w-full min-w-[680px] text-left text-xs text-slate-300">
                 <thead className="border-b border-slate-800 text-slate-400 uppercase font-mono">
                   <tr>
                     <th className="pb-3 font-medium">Title & Slug</th>

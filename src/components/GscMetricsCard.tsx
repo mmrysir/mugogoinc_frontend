@@ -492,7 +492,7 @@ export default function GscMetricsCard({
             {/* Top queries table */}
             <div>
               <div
-                className="flex items-center justify-between mb-2"
+                className="flex flex-wrap items-center justify-between gap-2 mb-2"
                 style={{ color: "var(--text-muted)" }}
               >
                 <span className="text-2xs font-semibold uppercase tracking-wider">

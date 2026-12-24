@@ -68,7 +68,7 @@ export default function AuditCard({ orgId, bu, onEditProfile, userRole, leadsTot
 
   return (
     <div className="card animate-slide-up" style={{ padding: "1.5rem" }}>
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           <Icon name="fact_check" size="lg" />
           <h3 className="font-bold text-lg" style={{ color: "var(--text-primary)" }}>
@@ -162,7 +162,7 @@ export default function AuditCard({ orgId, bu, onEditProfile, userRole, leadsTot
       {/* Score progression header */}
       {latestAudit && (
         <div className="mb-4 rounded-xl p-4" style={{ background: "var(--bg-elevated)" }}>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-3xl font-bold" style={{ color: scoreColor(latestAudit.overall_score) }}>
                 {Math.round(latestAudit.overall_score)}
@@ -296,7 +296,7 @@ export default function AuditCard({ orgId, bu, onEditProfile, userRole, leadsTot
                   border: isAeo ? "1px solid var(--border-accent)" : "1px solid transparent",
                 }}
               >
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <span className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{isAeo ? "7. " : ""}{p.name}</span>
                   <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
                     {p.score}/100 ({p.grade})
@@ -339,14 +339,15 @@ export default function AuditCard({ orgId, bu, onEditProfile, userRole, leadsTot
               <h4 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>
                 Competitor Map Pack
               </h4>
-              <table className="w-full text-xs">
-                <thead>
-                  <tr style={{ color: "var(--text-muted)" }}>
-                    <th className="text-left py-1">Name</th>
-                    <th className="text-left py-1">Rating</th>
-                    <th className="text-left py-1">Reviews</th>
-                  </tr>
-                </thead>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[320px] text-xs">
+                  <thead>
+                    <tr style={{ color: "var(--text-muted)" }}>
+                      <th className="text-left py-1">Name</th>
+                      <th className="text-left py-1">Rating</th>
+                      <th className="text-left py-1">Reviews</th>
+                    </tr>
+                  </thead>
                 <tbody>
                   {latestAudit.agent_diagnostic.competitors.map((c: any, i: number) => (
                     <tr key={i} style={{ borderTop: "1px solid var(--border)" }}>
@@ -356,7 +357,8 @@ export default function AuditCard({ orgId, bu, onEditProfile, userRole, leadsTot
                     </tr>
                   ))}
                 </tbody>
-              </table>
+                </table>
+              </div>
             </div>
           )}
           {/* Action plan */}
@@ -368,7 +370,7 @@ export default function AuditCard({ orgId, bu, onEditProfile, userRole, leadsTot
               <div className="space-y-2">
                 {latestAudit.agent_diagnostic.action_plan.slice(0, 8).map((a: any, i: number) => (
                   <div key={i} className="rounded-xl p-3" style={{ background: "var(--bg-elevated)", borderLeft: a.priority === "High Priority" ? "3px solid var(--accent-amber)" : "3px solid var(--accent-blue)" }}>
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                       <span className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>{a.title}</span>
                       <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ background: a.priority === "High Priority" ? "rgba(179,38,30,0.12)" : "rgba(6,182,212,0.12)", color: a.priority === "High Priority" ? "var(--accent-amber)" : "var(--accent-blue)" }}>
                         {a.priority}

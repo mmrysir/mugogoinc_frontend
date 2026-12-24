@@ -285,10 +285,10 @@ function EditProfileModal({
       >
         {/* Sticky header */}
         <div
-          className="shrink-0 flex items-center justify-between px-6 py-4 border-b"
+          className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b"
           style={{ borderColor: "var(--border)" }}
         >
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
               Edit Business Profile
             </h2>
@@ -709,10 +709,10 @@ function GbpVerifyModal({
       >
         {/* Header */}
         <div
-          className="shrink-0 flex items-center justify-between px-6 py-4 border-b"
+          className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b"
           style={{ borderColor: "var(--border)" }}
         >
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
               Verify Google Business Profile
             </h2>
@@ -938,10 +938,10 @@ function SocialVerifyModal({
       >
         {/* Header */}
         <div
-          className="shrink-0 flex items-center justify-between px-6 py-4 border-b"
+          className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b"
           style={{ borderColor: "var(--border)" }}
         >
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
               Verify Social Media Profile
             </h2>
@@ -1167,10 +1167,10 @@ function LeadPerformanceStrip({ leads, last7Count }: { leads: Lead[]; last7Count
         {items.map((item) => (
           <div
             key={item.label}
-            className="p-3 rounded-lg border flex items-center gap-3"
+            className="p-3 rounded-lg border flex items-center gap-3 min-w-0"
             style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}
           >
-            <div style={{ color: item.color }}>
+            <div style={{ color: item.color }} className="flex-shrink-0">
               <Icon name={item.icon} size="lg" />
             </div>
             <div className="min-w-0">
@@ -1198,7 +1198,7 @@ function ChannelAttributionCard({ leads }: { leads: Lead[] }) {
 
   return (
     <div className="card animate-fade-in h-full">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-base" style={{ color: "var(--accent-blue)" }}>
             donut_large
@@ -1961,19 +1961,19 @@ export default function BuCommandCenterPage() {
         {bu && (
           <>
             {/* ── Page Header ───────────────────────────────────────────────── */}
-            <div className="flex items-start justify-between mb-8 animate-fade-in">
-              <div>
-                <div className="flex items-center gap-3 mb-1">
-                  <h1 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
+            <div className="flex flex-wrap items-start justify-between gap-4 mb-8 animate-fade-in">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3 mb-1">
+                  <h1 className="text-2xl font-bold break-words" style={{ color: "var(--text-primary)" }}>
                     {bu.name}
                   </h1>
                   <RouteTypeBadge type={bu.route_type} />
                 </div>
-                <p className="font-mono text-xs" style={{ color: "var(--text-muted)" }}>
+                <p className="font-mono text-xs break-all" style={{ color: "var(--text-muted)" }}>
                   {bu.id}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {canEdit && (
                   <button
                     id="edit-bu-profile-btn"
@@ -2042,7 +2042,7 @@ export default function BuCommandCenterPage() {
             <div className="accent-line mb-8" />
 
             {/* ── Tab Navigation ─────────────────────────────────────────────── */}
-            <div className="flex gap-2 mb-6 border-b" style={{ borderColor: "var(--border)" }}>
+            <div className="flex gap-2 mb-6 border-b overflow-x-auto" style={{ borderColor: "var(--border)" }}>
               {[
                 { id: "audit", label: "Audit & Action Plan", icon: "fact_check" },
                 { id: "leads", label: "Leads & Tracking", icon: "bolt" },
@@ -2055,7 +2055,7 @@ export default function BuCommandCenterPage() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as "audit" | "leads" | "keywords" | "settings" | "competitors" | "pipeline" | "seo-console")}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-all"
+                  className="flex flex-shrink-0 items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-all"
                   style={{
                     color: activeTab === tab.id ? "var(--accent-blue)" : "var(--text-muted)",
                     borderBottom: activeTab === tab.id ? "2px solid var(--accent-blue)" : "2px solid transparent",
@@ -2098,7 +2098,7 @@ export default function BuCommandCenterPage() {
                 {/* ── Recent Leads (full width) ──────────────────────────── */}
                 <div className="card animate-slide-up" style={{ padding: 0, overflow: "hidden" }}>
                   <div
-                    className="flex items-center justify-between px-5 py-4 border-b"
+                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b"
                     style={{ borderColor: "var(--border)" }}
                   >
                     <div className="flex items-center gap-2">
@@ -2124,8 +2124,8 @@ export default function BuCommandCenterPage() {
                       <p className="mt-2 text-sm">No leads yet. Embed the tracking snippet to start capturing.</p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="data-table">
+                    <div className="table-scroll">
+                      <table className="data-table min-w-[640px]">
                         <thead>
                           <tr>
                             <th>Lead</th>
@@ -2214,7 +2214,7 @@ export default function BuCommandCenterPage() {
                         borderColor: "var(--border)",
                       }}
                     >
-                      <div className="flex items-center justify-between mb-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <span className="font-semibold flex items-center gap-1.5" style={{ color: "var(--accent-blue)" }}>
                           <Icon name="travel_explore" size="sm" />
                           Website Scraped Intelligence
@@ -2378,8 +2378,8 @@ export default function BuCommandCenterPage() {
                   </button>
 
                   {keywords.length > 0 && (
-                    <div style={{ overflowX: "auto" }}>
-                      <table className="data-table">
+                    <div className="table-scroll">
+                      <table className="data-table min-w-[640px]">
                         <thead>
                           <tr>
                             <th>Keyword</th>
@@ -2461,7 +2461,7 @@ export default function BuCommandCenterPage() {
                 {/* ── LEFT: Business Profile (identity + audit profile) ───── */}
                 <div className="space-y-6 min-w-0">
                   <div className="card animate-fade-in">
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                       <div className="flex items-center gap-2">
                         <span className="material-symbols-outlined text-base" style={{ color: "var(--accent-blue)" }}>
                           business
@@ -2551,7 +2551,7 @@ export default function BuCommandCenterPage() {
                   {/* ── GBP Verification Status ────────────────────────────── */}
                   {canEdit && (
                     <div
-                      className="card animate-fade-in flex items-center justify-between gap-3"
+                      className="card animate-fade-in flex flex-wrap items-center justify-between gap-3"
                       style={{
                         borderColor: isGbpVerified(bu) ? "rgba(34,197,94,0.3)" : "rgba(245,158,11,0.3)",
                         background: isGbpVerified(bu) ? "rgba(34,197,94,0.06)" : "rgba(245,158,11,0.06)",
@@ -2590,7 +2590,7 @@ export default function BuCommandCenterPage() {
                   {/* ── Social Media Verification ──────────────────────────── */}
                   {canEdit && (
                     <div
-                      className="card animate-fade-in flex items-center justify-between gap-3"
+                      className="card animate-fade-in flex flex-wrap items-center justify-between gap-3"
                       style={{
                         borderColor: "rgba(139,92,246,0.3)",
                         background: "rgba(139,92,246,0.06)",
@@ -2661,7 +2661,7 @@ export default function BuCommandCenterPage() {
                               return (
                                 <div
                                   key={p}
-                                  className="flex items-center justify-between p-2 rounded-lg border"
+                                  className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg border"
                                   style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
                                 >
                                   <div className="flex items-center gap-2 min-w-0">
@@ -2707,7 +2707,7 @@ export default function BuCommandCenterPage() {
                     const scores = parseFootprintScores(bu);
                     return (
                       <div className="card animate-fade-in">
-                        <div className="flex items-center justify-between mb-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                           <div className="flex items-center gap-2">
                             <span className="material-symbols-outlined text-base" style={{ color: "var(--accent-blue)" }}>
                               analytics
@@ -2824,8 +2824,8 @@ export default function BuCommandCenterPage() {
                 <div className="space-y-6 mt-6">
                   {/* ── Readiness banner ─────────────────────────────────── */}
                   {notReady && (
-                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 flex items-center justify-between">
-                      <span>
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-3">
+                      <span className="min-w-0">
                         <strong>Competitive Intelligence is not ready.</strong>{" "}
                         Missing: <span className="font-mono">{ciReadiness?.missing.join(", ")}</span>
                         {ciReadiness?.warnings?.length ? (
@@ -2835,7 +2835,7 @@ export default function BuCommandCenterPage() {
                       </span>
                       <button
                         onClick={() => setShowEditModal(true)}
-                        className="ml-4 rounded bg-amber-600 px-3 py-1.5 text-white text-xs font-medium hover:bg-amber-700"
+                        className="shrink-0 rounded bg-amber-600 px-3 py-1.5 text-white text-xs font-medium hover:bg-amber-700"
                       >
                         Complete Profile
                       </button>
@@ -2848,14 +2848,14 @@ export default function BuCommandCenterPage() {
                     </div>
                   ) : null}
                   {placeIdMissing && (
-                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 flex items-center justify-between">
-                      <span>
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-3">
+                      <span className="min-w-0">
                         <strong>Google listing not linked.</strong> Add your Place ID
                         or connect GBP so CI can benchmark your own rating.
                       </span>
                       <button
                         onClick={() => setShowEditModal(true)}
-                        className="ml-4 rounded bg-amber-600 px-3 py-1.5 text-white text-xs font-medium hover:bg-amber-700"
+                        className="shrink-0 rounded bg-amber-600 px-3 py-1.5 text-white text-xs font-medium hover:bg-amber-700"
                       >
                         Link your Google listing
                       </button>
@@ -3050,10 +3050,10 @@ export default function BuCommandCenterPage() {
 
                       {clientRatingValue == null && (
                         <div
-                          className="card animate-fade-in flex items-start justify-between gap-3"
+                          className="card animate-fade-in flex flex-wrap items-start justify-between gap-3"
                           style={{ borderColor: "rgba(245,158,11,0.35)", background: "rgba(245,158,11,0.06)" }}
                         >
-                          <div className="flex items-start gap-2">
+                          <div className="flex items-start gap-2 min-w-0">
                             <span className="material-symbols-outlined text-base mt-0.5" style={{ color: "#f59e0b" }}>star_half</span>
                             <div>
                               <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>Your rating is unavailable</p>
@@ -3103,7 +3103,7 @@ export default function BuCommandCenterPage() {
                         <div className="card animate-fade-in">
                           <h3 className="text-sm font-bold mb-3" style={{ color: "var(--text-primary)" }}>Advantage Matrix</h3>
                           <div className="overflow-x-auto">
-                            <table className="data-table">
+                            <table className="data-table min-w-[560px]">
                               <thead>
                                 <tr>
                                   <th>Dimension</th>
@@ -3186,7 +3186,7 @@ export default function BuCommandCenterPage() {
                           </div>
                         ) : (
                           <div className="overflow-x-auto">
-                            <table className="data-table">
+                            <table className="data-table min-w-[700px]">
                               <thead>
                                 <tr>
                                   <th>#</th>
@@ -3241,7 +3241,7 @@ export default function BuCommandCenterPage() {
                 {!loadingPipeline && pipelineData && (
                   <>
                     <div className="card animate-fade-in">
-                      <div className="flex items-center justify-between mb-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                         <div>
                           <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>Digital Pipeline Readiness</h2>
                           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -3259,7 +3259,7 @@ export default function BuCommandCenterPage() {
                         <h3 className="text-sm font-bold uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Stage {stage.number}: {stage.title}</h3>
                         <div className="space-y-2">
                           {(stage.items || []).map((item: any) => (
-                            <div key={item.id} className="flex items-center justify-between p-3 rounded-lg border" style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}>
+                            <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border" style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}>
                               <div className="flex items-center gap-3 min-w-0">
                                 <span className="material-symbols-outlined text-base" style={{ color: item.status === "verified" || item.status === "connected" ? "#22c55e" : item.status === "needs_review" ? "#f59e0b" : "var(--text-muted)" }}>
                                   {item.status === "verified" || item.status === "connected" ? "check_circle" : item.status === "needs_review" ? "pending" : "radio_button_unchecked"}
@@ -3292,8 +3292,8 @@ export default function BuCommandCenterPage() {
                         </div>
                       </div>
                     ))}
-                    <div className="card animate-fade-in flex items-center justify-between gap-3">
-                      <div>
+                    <div className="card animate-fade-in flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Client Alert Digest</p>
                         <p className="text-xs" style={{ color: "var(--text-muted)" }}>{pipelineData.action_required_count} open item(s) requiring attention.</p>
                       </div>

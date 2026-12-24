@@ -122,15 +122,15 @@ function LeadSlideOver({
       <aside className="slide-over-panel" role="dialog" aria-modal="true" aria-label="Lead Details">
         {/* Header */}
         <div className="slide-over-header">
-          <div>
-            <h2 className={`text-lg font-bold ${lead.is_blurred ? "blur-[3px] select-none pointer-events-none" : ""}`} style={{ color: "var(--text-primary)" }}>
+          <div className="min-w-0">
+            <h2 className={`text-lg font-bold break-words ${lead.is_blurred ? "blur-[3px] select-none pointer-events-none" : ""}`} style={{ color: "var(--text-primary)" }}>
               {lead.full_name}
             </h2>
-            <span className="font-mono text-xs" style={{ color: "var(--text-muted)" }}>
+            <span className="font-mono text-xs break-all" style={{ color: "var(--text-muted)" }}>
               {lead.id}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <StatusBadge value={lead.delivery_status} />
             <button
               type="button"
@@ -349,15 +349,15 @@ export default function BuLeadsPage() {
         <div className="flex items-center gap-3 mb-1 animate-fade-in">
           <button
             type="button"
-            className="btn btn-ghost"
+            className="btn btn-ghost flex-shrink-0"
             style={{ padding: "0.35rem 0.6rem", borderRadius: 8 }}
             onClick={() => router.back()}
             aria-label="Go back"
           >
             <Icon name="arrow_back" />
           </button>
-          <div>
-            <h1 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold break-words" style={{ color: "var(--text-primary)" }}>
               {bu ? bu.name : "Business Unit"} — Leads
             </h1>
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
@@ -395,8 +395,7 @@ export default function BuLeadsPage() {
               <input
                 id="custom-from"
                 type="date"
-                className="form-input"
-                style={{ width: 170 }}
+                className="form-input w-full sm:w-[170px]"
                 value={customFrom}
                 onChange={(e) => { setCustomFrom(e.target.value); setPage(0); }}
               />
@@ -406,8 +405,7 @@ export default function BuLeadsPage() {
               <input
                 id="custom-to"
                 type="date"
-                className="form-input"
-                style={{ width: 170 }}
+                className="form-input w-full sm:w-[170px]"
                 value={customTo}
                 onChange={(e) => { setCustomTo(e.target.value); setPage(0); }}
               />
@@ -419,8 +417,7 @@ export default function BuLeadsPage() {
         <div className="flex flex-wrap gap-2 mb-6">
           <input
             id="lead-search"
-            className="form-input"
-            style={{ width: 220 }}
+            className="form-input w-full sm:w-[220px]"
             placeholder="Search name, phone, email…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -428,7 +425,7 @@ export default function BuLeadsPage() {
           <select
             id="filter-status"
             className="form-select"
-            style={{ width: "auto" }}
+            style={{ width: "auto", maxWidth: "100%" }}
             value={filterStatus}
             onChange={(e) => { setFilterStatus(e.target.value as DeliveryStatus | ""); setPage(0); }}
           >
@@ -440,7 +437,7 @@ export default function BuLeadsPage() {
           <select
             id="filter-channel"
             className="form-select"
-            style={{ width: "auto" }}
+            style={{ width: "auto", maxWidth: "100%" }}
             value={filterChannel}
             onChange={(e) => { setFilterChannel(e.target.value as SourceChannel | ""); setPage(0); }}
           >
@@ -551,7 +548,8 @@ export default function BuLeadsPage() {
         {/* ── Table ── */}
         {!loading && displayed.length > 0 && (
           <div className="card animate-slide-up" style={{ padding: 0, overflow: "hidden" }}>
-            <table className="data-table">
+            <div className="table-scroll">
+            <table className="data-table min-w-[760px]">
               <thead>
                 <tr>
                   <th>#</th>
@@ -673,17 +671,18 @@ export default function BuLeadsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination */}
             {totalPages > 1 && (
               <div
-                className="flex items-center justify-between px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
                 style={{ borderTop: "1px solid var(--border)" }}
               >
                 <span className="text-sm" style={{ color: "var(--text-muted)" }}>
                   Page {page + 1} of {totalPages} · {total.toLocaleString()} leads
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -732,7 +731,7 @@ export default function BuLeadsPage() {
                 <div>• Email: {unlockLead.email || "N/A"}</div>
                 <div>• Protection: RBAC Masked</div>
               </div>
-              <div className="flex gap-3 pt-2">
+              <div className="flex flex-wrap gap-3 pt-2">
                 <button
                   type="button"
                   className="btn btn-ghost flex-1"

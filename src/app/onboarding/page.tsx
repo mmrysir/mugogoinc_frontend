@@ -267,8 +267,8 @@ export default function OnboardingPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Scraped Website Analysis */}
               <div className="card">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-sm flex items-center gap-2" style={{ color: "var(--text-secondary)" }}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <h3 className="font-semibold text-sm flex items-center gap-2 min-w-0" style={{ color: "var(--text-secondary)" }}>
                     <Icon name="language" /> WEBSITE ANALYSIS
                   </h3>
                   <span className={`text-xs px-2 py-1 rounded-full font-mono border ${success.data?.website_analysis?.success ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-amber-500/10 text-amber-400 border-amber-500/20"}`}>
@@ -307,8 +307,8 @@ export default function OnboardingPage() {
 
               {/* Social Footprint Discovery */}
               <div className="card">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-sm flex items-center gap-2" style={{ color: "var(--text-secondary)" }}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <h3 className="font-semibold text-sm flex items-center gap-2 min-w-0" style={{ color: "var(--text-secondary)" }}>
                     <Icon name="share" /> SOCIAL FOOTPRINT DISCOVERY
                   </h3>
                   <span className="text-xs px-2 py-1 rounded-full font-mono border bg-slate-800 text-slate-400 border-slate-700">
@@ -353,8 +353,8 @@ export default function OnboardingPage() {
             {/* Keyword Opportunities */}
             {success.data?.top_keywords && success.data.top_keywords.length > 0 && (
               <div className="card">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-sm flex items-center gap-2" style={{ color: "var(--text-secondary)" }}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <h3 className="font-semibold text-sm flex items-center gap-2 min-w-0" style={{ color: "var(--text-secondary)" }}>
                     <Icon name="analytics" /> LIVE GOOGLE ADS KEYWORD OPPORTUNITIES
                   </h3>
                   <span className="text-xs px-2 py-1 bg-emerald-500/10 text-emerald-400 rounded-full font-mono border border-emerald-500/20">
@@ -362,7 +362,7 @@ export default function OnboardingPage() {
                   </span>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-slate-300">
+                  <table className="w-full min-w-[560px] text-left text-xs text-slate-300">
                     <thead className="border-b border-slate-800 text-slate-400 uppercase font-mono">
                       <tr>
                         <th className="pb-3 font-medium">Keyword Phrase</th>
@@ -523,13 +523,13 @@ export default function OnboardingPage() {
                     <button
                       type="button"
                       onClick={() => setShowAdvanced(!showAdvanced)}
-                      className="flex items-center justify-between w-full p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+                      className="flex items-center justify-between gap-2 w-full p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
                     >
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-2 min-w-0 text-left">
                         <Icon name="tune" size="sm" />
                         Advanced SEO, Google Search Console &amp; Marketing Settings
                       </span>
-                      <Icon name={showAdvanced ? "expand_less" : "expand_more"} size="sm" />
+                      <span className="flex-shrink-0"><Icon name={showAdvanced ? "expand_less" : "expand_more"} size="sm" /></span>
                     </button>
 
                     {showAdvanced && (
@@ -580,7 +580,7 @@ export default function OnboardingPage() {
                           </p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs mb-1 font-medium text-slate-400">Target Country Code</label>
                             <input

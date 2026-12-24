@@ -61,12 +61,12 @@ function LeadDetail({ lead, onClose }: { lead: Lead; onClose: () => void }) {
     <div className="modal-backdrop" onClick={(e) => e.stopPropagation()}>
       <div className="modal-box" style={{ maxWidth: 600 }}>
         {/* ── Header ── */}
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
+        <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold break-words" style={{ color: "var(--text-primary)" }}>
               {lead.full_name}
             </h2>
-            <span className="font-mono text-xs" style={{ color: "var(--text-muted)" }}>{lead.id}</span>
+            <span className="font-mono text-xs break-all" style={{ color: "var(--text-muted)" }}>{lead.id}</span>
           </div>
           <div className="flex items-center gap-2">
             <StatusBadge value={lead.delivery_status} />
@@ -101,9 +101,9 @@ function LeadDetail({ lead, onClose }: { lead: Lead; onClose: () => void }) {
             [<><Icon name="calendar_today" className="mr-2" /> Received</>, new Date(lead.created_at).toLocaleString()],
             [<><Icon name="settings_phone" className="mr-2" /> CRM Status</>, lead.crm_forward_status],
           ].map(([label, value], idx) => (
-            <div key={String(idx)} className="flex gap-4 text-sm">
-              <span style={{ color: "var(--text-muted)", minWidth: 120 }}>{label}</span>
-              <span className="font-mono" style={{ color: "var(--text-primary)" }}>{value as string}</span>
+            <div key={String(idx)} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <span style={{ color: "var(--text-muted)", minWidth: 120, flexShrink: 0 }}>{label}</span>
+              <span className="font-mono min-w-0 break-all" style={{ color: "var(--text-primary)" }}>{value as string}</span>
             </div>
           ))}
         </div>
@@ -124,7 +124,7 @@ function LeadDetail({ lead, onClose }: { lead: Lead; onClose: () => void }) {
               <Icon name="travel_explore" size="sm" />
               Visitor Intelligence
             </p>
-            <div className="grid gap-3 text-sm" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
                 <span className="block text-xs mb-0.5" style={{ color: "var(--text-muted)" }}>IP Address</span>
                 <span
@@ -146,7 +146,7 @@ function LeadDetail({ lead, onClose }: { lead: Lead; onClose: () => void }) {
                 </span>
               </div>
               {lead.user_agent && (
-                <div style={{ gridColumn: "1 / -1" }}>
+                <div className="sm:col-span-2">
                   <span className="block text-xs mb-0.5" style={{ color: "var(--text-muted)" }}>User Agent</span>
                   <span
                     className="font-mono"
@@ -295,8 +295,7 @@ function LeadFeedInner() {
             <input
               id="global-custom-from"
               type="date"
-              className="form-input"
-              style={{ width: 170 }}
+              className="form-input w-full sm:w-[170px]"
               value={customFrom}
               onChange={(e) => setCustomFrom(e.target.value)}
             />
@@ -306,8 +305,7 @@ function LeadFeedInner() {
             <input
               id="global-custom-to"
               type="date"
-              className="form-input"
-              style={{ width: 170 }}
+              className="form-input w-full sm:w-[170px]"
               value={customTo}
               onChange={(e) => setCustomTo(e.target.value)}
             />
@@ -320,7 +318,7 @@ function LeadFeedInner() {
         <select
           id="filter-status"
           className="form-select"
-          style={{ width: "auto" }}
+          style={{ width: "auto", maxWidth: "100%" }}
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value as DeliveryStatus | "")}
         >
@@ -330,7 +328,7 @@ function LeadFeedInner() {
         <select
           id="filter-channel"
           className="form-select"
-          style={{ width: "auto" }}
+          style={{ width: "auto", maxWidth: "100%" }}
           value={filterChannel}
           onChange={(e) => setFilterChannel(e.target.value as SourceChannel | "")}
         >
@@ -339,8 +337,7 @@ function LeadFeedInner() {
         </select>
         <input
           id="filter-bu-id"
-          className="form-input"
-          style={{ width: 220 }}
+          className="form-input w-full sm:w-[220px]"
           value={filterBuId}
           onChange={(e) => setFilterBuId(e.target.value)}
           placeholder="Filter by Business Unit ID"
@@ -367,7 +364,8 @@ function LeadFeedInner() {
 
       {leads.length > 0 && (
         <div className="card animate-slide-up" style={{ padding: 0, overflow: "hidden" }}>
-          <table className="data-table">
+          <div className="table-scroll">
+          <table className="data-table min-w-[820px]">
             <thead>
               <tr>
                 <th>Name</th>
@@ -431,6 +429,7 @@ function LeadFeedInner() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

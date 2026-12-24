@@ -154,9 +154,9 @@ export default function MarketingHubPage() {
           {/* Right Panel: Dynamic Results */}
           <div className="xl:col-span-2 space-y-6">
             <div className="card animate-slide-up h-full">
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h2 className="font-semibold text-sm flex items-center gap-2" style={{ color: "var(--text-secondary)" }}>
-                  <Icon name="analytics" /> KEYWORD IDEAS & METRICS
+                  <Icon name="analytics" /> KEYWORD IDEAS &amp; METRICS
                 </h2>
                 {keywords.length > 0 && (
                   <span className="text-xs px-2 py-1 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 rounded-full font-mono border border-cyan-500/20 font-bold">
@@ -172,7 +172,7 @@ export default function MarketingHubPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full min-w-[620px] text-left text-xs">
                     <thead className="border-b uppercase font-mono" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
                       <tr>
                         <th className="pb-3 font-semibold">Keyword Phrase</th>
@@ -214,9 +214,9 @@ export default function MarketingHubPage() {
 
         {/* Module 3.2: Campaign Health & Budget Burn Monitor */}
         <div className="card animate-slide-up">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 className="font-semibold text-sm flex items-center gap-2" style={{ color: "var(--text-secondary)" }}>
-              <Icon name="campaign" /> CAMPAIGN BUDGET BURN & CPL MONITOR
+              <Icon name="campaign" /> CAMPAIGN BUDGET BURN &amp; CPL MONITOR
             </h2>
             <button
               onClick={handleCheckHealth}
@@ -228,7 +228,7 @@ export default function MarketingHubPage() {
           </div>
 
           <div className="overflow-x-auto mb-6">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="border-b uppercase font-mono" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
                 <tr>
                   <th className="pb-3 font-semibold">Campaign Name</th>
@@ -281,12 +281,12 @@ export default function MarketingHubPage() {
           {/* Audit Results Log */}
           {auditResult && (
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 font-mono text-xs text-slate-300">
-              <div className="flex items-center justify-between mb-2 text-emerald-400 font-bold">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-emerald-400 font-bold">
                 <span>AUDIT LOG SUMMARY ({auditResult.checked_at})</span>
                 <span>{auditResult.alerts_count} ALERT(S) TRIGGERED</span>
               </div>
               {auditResult.alerts.map((alt: string, idx: number) => (
-                <pre key={idx} className="whitespace-pre-wrap text-slate-300 mb-2 p-3 bg-slate-950/60 rounded border border-slate-800">
+                <pre key={idx} className="whitespace-pre-wrap break-words text-slate-300 mb-2 p-3 bg-slate-950/60 rounded border border-slate-800">
                   {alt}
                 </pre>
               ))}

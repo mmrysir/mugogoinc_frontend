@@ -36,12 +36,12 @@ export default function PublicBlogHubPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
       {/* Top Banner / Navbar */}
       <header className="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">
+        <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 flex-shrink-0 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">
               M
             </div>
-            <div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
               <span className="font-bold text-lg tracking-tight text-white">Mugogo Inc.</span>
               <span className="text-xs text-emerald-400 ml-2 font-mono uppercase bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                 Subdirectory Blog Hub
@@ -60,7 +60,7 @@ export default function PublicBlogHubPage() {
       {/* Hero Section */}
       <section className="relative overflow-hidden py-16 px-4 bg-gradient-to-b from-slate-900 to-slate-950 border-b border-slate-800/60">
         <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4 bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mb-4 bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
             Growth & Marketing Insights
           </h1>
           <p className="text-slate-200 text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
@@ -127,7 +127,7 @@ export default function PublicBlogHubPage() {
                 >
                   <div>
                     {/* Badge */}
-                    <div className="flex items-center justify-between text-xs text-slate-300 mb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3">
                       <span className="font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
                         PUBLISHED
                       </span>
@@ -145,7 +145,7 @@ export default function PublicBlogHubPage() {
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-300">
+                  <div className="pt-4 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                     <span className="font-medium text-slate-300">{post.author_name || "Mugogo Team"}</span>
                     <Link
                       href={`/blog/${post.slug}`}

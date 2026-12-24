@@ -33,14 +33,14 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
       {/* Top Navbar */}
       <header className="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/blog"
             className="text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1.5 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60 transition-colors"
           >
             <Icon name="arrow_back" /> All Articles
           </Link>
-          <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-500/20">
+          <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-500/20 break-all">
             ISR Active: /blog/{slug}
           </span>
         </div>
@@ -111,7 +111,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
             </div>
 
             {/* Footer Attribution Badge */}
-            <div className="mt-12 pt-8 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 font-mono">
+            <div className="mt-12 pt-8 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 font-mono">
               <span>Published via Mugogo Growth OS</span>
               <span>Slug: {post.slug}</span>
             </div>
