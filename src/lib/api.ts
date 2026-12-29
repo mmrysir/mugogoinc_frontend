@@ -143,6 +143,8 @@ export interface GscMetrics {
 
 // ── Website Audit / Lead Magnet Types ────────────────────────────────────────
 
+export type AuditCheckSeverity = "pass" | "warning" | "fail";
+
 export interface AuditCheck {
   title: string;
   status: "strong" | "needs_work" | "priority";
@@ -150,6 +152,14 @@ export interface AuditCheck {
   impact?: string;
   /** Contribution weight used by the weighted pillar average (default: 1). */
   weight?: number;
+  /** Tiered severity for checks with graded outcomes (e.g. meta description). */
+  severity?: AuditCheckSeverity;
+  /** Exact measured character count (meta description checks). */
+  length?: number;
+  /** Human-readable evaluation message. */
+  message?: string;
+  /** Optional explanatory copy note. */
+  note?: string;
 }
 
 export interface AuditPillar {
@@ -168,6 +178,8 @@ export interface AuditFinding {
   check: string;
   passed: boolean;
   status?: string;
+  severity?: AuditCheckSeverity | null;
+  length?: number | null;
   details?: string | null;
   impact?: string;
 }

@@ -2,18 +2,7 @@
 
 import { AuditRunResponse } from "@/lib/api";
 import AuditReportCard from "@/components/audit/AuditReportCard";
-
-const STATUS_COLORS: Record<string, string> = {
-  strong: "var(--accent-emerald)",
-  needs_work: "var(--accent-amber)",
-  priority: "var(--accent-amber)",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  strong: "STRONG",
-  needs_work: "NEEDS WORK",
-  priority: "PRIORITY",
-};
+import AuditCheckRow from "@/components/audit/AuditCheckRow";
 
 export default function AuditReportView({
   report,
@@ -203,33 +192,7 @@ export default function AuditReportView({
             </div>
             <div className="space-y-2">
               {(p.checks || []).map((check: any, idx: number) => (
-                <div key={idx} className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex-1 min-w-[200px]">
-                    <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
-                      {check.title}
-                    </div>
-                    {check.evidence && (
-                      <div className="text-xs" style={{ color: "var(--text-muted)" }}>{check.evidence}</div>
-                    )}
-                  </div>
-                  <span
-                    className="text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
-                    style={{
-                      background:
-                        check.status === "strong"
-                          ? "rgba(20,108,46,0.12)"
-                          : check.status === "needs_work"
-                          ? "rgba(179,38,30,0.12)"
-                          : "rgba(179,38,30,0.18)",
-                      color:
-                        check.status === "strong"
-                          ? "var(--accent-emerald)"
-                          : "var(--accent-amber)",
-                    }}
-                  >
-                    {STATUS_LABELS[check.status] || check.status}
-                  </span>
-                </div>
+                <AuditCheckRow key={idx} check={check} />
               ))}
             </div>
           </div>

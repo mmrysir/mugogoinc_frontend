@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { api, AuditRunResponse, BusinessUnit } from "@/lib/api";
 import Icon from "@/components/Icon";
+import AuditCheckRow from "@/components/audit/AuditCheckRow";
 
 interface AuditCardProps {
   orgId: string;
@@ -312,21 +313,7 @@ export default function AuditCard({ orgId, bu, onEditProfile, userRole, leadsTot
                 </div>
                 <div className="space-y-1">
                   {(p.checks || []).map((c: any, i: number) => (
-                    <div key={i} className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <div className="text-xs font-medium" style={{ color: "var(--text-primary)" }}>{c.title}</div>
-                        {c.evidence && <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>{c.evidence}</div>}
-                      </div>
-                      <span
-                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full flex-shrink-0"
-                        style={{
-                          background: c.status === "strong" ? "rgba(20,108,46,0.12)" : "rgba(179,38,30,0.12)",
-                          color: c.status === "strong" ? "var(--accent-emerald)" : "var(--accent-amber)",
-                        }}
-                      >
-                        {c.status === "strong" ? "STRONG" : c.status === "needs_work" ? "NEEDS WORK" : "PRIORITY"}
-                      </span>
-                    </div>
+                    <AuditCheckRow key={i} check={c} compact />
                   ))}
                 </div>
               </div>
